@@ -3,94 +3,156 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ML CORP. — Encuesta para Gerentes</title>
+  <title>ML CORP. — Encuesta para Líderes de Área</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; background: #0A0C0E; color: #F4F6F8; }
-    .card { background: #111418; border: 1px solid #22272E; border-radius: 1rem; }
-    .subtle-card { background: #171B20; border: 1px solid #22272E; border-radius: 0.75rem; }
+    :root {
+      --bg: #0A0C0E;
+      --card: #111418;
+      --subtle: #171B20;
+      --border: #22272E;
+      --text: #F4F6F8;
+      --muted: #8B95A2;
+      --aqua: #00E5D1;
+      --aqua-on: #0A0C0E;
+    }
+    html.light {
+      --bg: #ECEAE4;
+      --card: #F6F5F1;
+      --subtle: #E3E0D8;
+      --border: #D5D1C7;
+      --text: #1E242B;
+      --muted: #55606E;
+      --aqua: #008B7E;
+      --aqua-on: #F6F5F1;
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 1rem; }
+    .subtle-card { background: var(--subtle); border: 1px solid var(--border); border-radius: 0.75rem; }
+    .input-base {
+      width: 100%;
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.75rem;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.875rem;
+      outline: none;
+    }
+    .input-base::placeholder { color: var(--muted); opacity: 0.7; }
+    .input-base:focus { border-color: var(--aqua); }
+    .label-base {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .btn-aqua {
+      background: var(--aqua);
+      color: var(--aqua-on);
+    }
+    .btn-aqua:hover { opacity: 0.9; }
+    .btn-ghost {
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-ghost:hover { border-color: var(--aqua); }
   </style>
 </head>
 <body class="min-h-screen p-6">
   <div class="max-w-3xl mx-auto space-y-6">
 
     <!-- CABECERA -->
-    <div>
-      <span class="text-xs font-bold uppercase tracking-widest text-[#00E5D1]">ML CORP.</span>
-      <h1 class="text-2xl font-bold">Encuesta para Gerentes — Mapa de Áreas</h1>
-      <p class="text-sm text-slate-400 mt-1">
-        Estimado(a) gerente: en menos de <b>5 minutos</b> ayúdenos a mapear las subáreas y tareas clave de su área. 
-        No necesita conocer términos técnicos: solo cuéntenos <b>qué se hace</b>, <b>quién lo hace</b> y <b>cómo se llama esa unidad</b>.
-      </p>
+    <div class="flex items-start justify-between gap-4">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-widest" style="color: var(--aqua);">ML CORP.</span>
+        <h1 class="text-2xl font-bold mt-1">Encuesta para Líderes de Área — Levantamiento de Procesos</h1>
+        <p class="text-sm mt-1" style="color: var(--muted);">
+          Estimado(a) líder: en menos de <b>5 minutos</b> ayúdenos a levantar los procesos de las áreas que usted coordina.
+          Cuéntenos <b>qué áreas maneja</b>, <b>quién ejecuta cada proceso</b> y <b>qué tareas concretas se hacen</b>. Con esto construiremos sus manuales oficiales.
+        </p>
+      </div>
+
+      <button type="button" onclick="toggleTheme()" id="themeBtn"
+        class="btn-ghost px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap"
+        title="Cambiar entre modo día y modo noche">
+        🌙 Noche
+      </button>
     </div>
 
-    <!-- DATOS DEL GERENTE -->
+    <!-- FORMULARIO -->
     <form id="fg" class="space-y-5">
 
+      <!-- 1. DATOS DEL LÍDER -->
       <div class="card p-5 space-y-4">
-        <h2 class="text-sm font-bold text-[#00E5D1]">1. Sus datos</h2>
+        <h2 class="text-sm font-bold" style="color: var(--aqua);">1. Sus datos</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="text-[11px] font-bold uppercase text-slate-400">Nombre completo</label>
-            <input name="gerente" required class="w-full mt-1 px-3 py-2 rounded-xl bg-[#171B20] border border-[#22272E] text-sm" />
+            <label class="label-base">Nombre completo</label>
+            <input name="lider" required class="input-base mt-1" />
           </div>
           <div>
-            <label class="text-[11px] font-bold uppercase text-slate-400">Puesto</label>
-            <input name="puesto" required class="w-full mt-1 px-3 py-2 rounded-xl bg-[#171B20] border border-[#22272E] text-sm" />
+            <label class="label-base">Puesto</label>
+            <input name="puesto" required placeholder="Ej. Líder de Archivo" class="input-base mt-1" />
           </div>
           <div>
-            <label class="text-[11px] font-bold uppercase text-slate-400">Sucursal</label>
-            <input name="sucursal" required class="w-full mt-1 px-3 py-2 rounded-xl bg-[#171B20] border border-[#22272E] text-sm" />
+            <label class="label-base">Sucursal</label>
+            <input name="sucursal" required class="input-base mt-1" />
           </div>
           <div>
-            <label class="text-[11px] font-bold uppercase text-slate-400">Área que lidera</label>
-            <input name="area" required placeholder="Ej. Gestión del Talento Humano"
-              class="w-full mt-1 px-3 py-2 rounded-xl bg-[#171B20] border border-[#22272E] text-sm" />
+            <label class="label-base">Área principal que coordina</label>
+            <input name="area" required placeholder="Ej. Gestión del Talento Humano" class="input-base mt-1" />
           </div>
         </div>
       </div>
 
-      <!-- TAREAS DEL PROPIO GERENTE -->
+      <!-- 2. TAREAS PROPIAS DEL LÍDER -->
       <div class="card p-5 space-y-3">
-        <h2 class="text-sm font-bold text-[#00E5D1]">2. ¿Qué tareas realiza usted mismo?</h2>
-        <p class="text-xs text-slate-400">
-          Aunque usted sea gerente, puede ejecutar tareas directas. Indíquelas aquí (una por línea).
+        <h2 class="text-sm font-bold" style="color: var(--aqua);">2. ¿Qué procesos ejecuta usted directamente?</h2>
+        <p class="text-xs" style="color: var(--muted);">
+          Indique los procesos que usted mismo lleva a cabo (una tarea por línea).
           Ejemplos: "Pago de nómina", "Aprobación de vacaciones", "Entrevista final de candidatos".
         </p>
-        <textarea name="tareasGerente" rows="3" placeholder="Pago de nómina&#10;Aprobación de vacaciones&#10;Entrevista final de candidatos"
-          class="w-full px-3 py-2 rounded-xl bg-[#171B20] border border-[#22272E] text-sm"></textarea>
+        <textarea name="tareasLider" rows="3"
+          placeholder="Pago de nómina&#10;Aprobación de vacaciones&#10;Entrevista final de candidatos"
+          class="input-base mt-1"></textarea>
       </div>
 
-      <!-- SUBÁREAS CON RESPONSABLES Y TAREAS -->
+      <!-- 3. ÁREAS INTERNAS Y RESPONSABLES -->
       <div class="card p-5 space-y-4">
         <div class="flex items-center justify-between">
-          <h2 class="text-sm font-bold text-[#00E5D1]">3. Subáreas y responsables</h2>
-          <button type="button" onclick="addSubarea()"
-            class="px-3 py-1.5 rounded-lg bg-[#00E5D1] text-black text-xs font-bold">➕ Agregar subárea</button>
+          <h2 class="text-sm font-bold" style="color: var(--aqua);">3. Áreas internas que coordina y sus responsables</h2>
+          <button type="button" onclick="addAreaInterna()"
+            class="btn-aqua px-3 py-1.5 rounded-lg text-xs font-bold">➕ Agregar área</button>
         </div>
-        <p class="text-xs text-slate-400">
-          Agregue cada subárea (ej. <b>Archivo</b>, <b>Reclutamiento</b>, <b>Nómina</b>). Para cada una,
-          indique <b>quién es el responsable</b> (aunque sea un pasante o practicante) y <b>las tareas concretas</b> que realiza.
+        <p class="text-xs" style="color: var(--muted);">
+          Agregue cada área interna que usted coordina (ej. <b>Archivo</b>, <b>Reclutamiento</b>, <b>Nómina</b>). Para cada una,
+          indique <b>quién es el responsable directo</b> (aunque sea un pasante o practicante) y <b>las tareas concretas</b> que allí se ejecutan.
         </p>
-        <div id="subareas" class="space-y-3"></div>
+        <div id="areasInternas" class="space-y-3"></div>
       </div>
 
-      <!-- OBSERVACIONES -->
+      <!-- 4. OBSERVACIONES -->
       <div class="card p-5 space-y-3">
-        <h2 class="text-sm font-bold text-[#00E5D1]">4. Observaciones (opcional)</h2>
-        <textarea name="obs" rows="2"
-          class="w-full px-3 py-2 rounded-xl bg-[#171B20] border border-[#22272E] text-sm"></textarea>
+        <h2 class="text-sm font-bold" style="color: var(--aqua);">4. Observaciones (opcional)</h2>
+        <textarea name="obs" rows="2" class="input-base"></textarea>
       </div>
 
+      <!-- BOTONES -->
       <div class="flex flex-wrap gap-2 items-center">
-        <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#00E5D1] text-black font-bold text-sm">
+        <button type="submit" class="btn-aqua px-5 py-2.5 rounded-xl font-bold text-sm">
           📤 Enviar encuesta
         </button>
-        <button type="button" onclick="downloadJSON()"
-          class="px-5 py-2.5 rounded-xl bg-[#22272E] text-sm font-bold">
+        <button type="button" onclick="downloadJSON()" class="btn-ghost px-5 py-2.5 rounded-xl text-sm font-bold">
           📥 Descargar JSON
         </button>
-        <span id="msg" class="text-xs self-center text-[#00E5D1] font-semibold"></span>
+        <span id="msg" class="text-xs font-semibold" style="color: var(--aqua);"></span>
       </div>
     </form>
   </div>
@@ -98,77 +160,100 @@
   <script>
     const WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbxi_KL5Xule4ynRwJ0YOplZuy9wdNc6X3I26DxHZZCdM_R4bWZE_pJpzDOgcSyYfzIo/exec';
 
-    function addSubarea(data = {}) {
-      const box = document.getElementById('subareas');
+    // ============ TEMA DÍA / NOCHE ============
+    function applyTheme(mode) {
+      const html = document.documentElement;
+      const btn = document.getElementById('themeBtn');
+      if (mode === 'light') {
+        html.classList.add('light');
+        btn.textContent = '☀️ Día';
+      } else {
+        html.classList.remove('light');
+        btn.textContent = '🌙 Noche';
+      }
+      localStorage.setItem('mlcorp_theme', mode);
+    }
+
+    function toggleTheme() {
+      const isLight = document.documentElement.classList.contains('light');
+      applyTheme(isLight ? 'dark' : 'light');
+    }
+
+    (function initTheme() {
+      const saved = localStorage.getItem('mlcorp_theme') || 'dark';
+      applyTheme(saved);
+    })();
+
+    // ============ ÁREAS INTERNAS ============
+    function addAreaInterna(data = {}) {
+      const box = document.getElementById('areasInternas');
       const div = document.createElement('div');
-      div.className = 'subtle-card p-4 space-y-3 subarea-item';
+      div.className = 'subtle-card p-4 space-y-3 area-item';
       div.innerHTML = `
         <div class="flex items-center justify-between">
-          <span class="text-[10px] font-bold uppercase text-[#00E5D1]">Subárea</span>
-          <button type="button" onclick="this.closest('.subarea-item').remove()" class="text-rose-400 text-xs">✕ Quitar</button>
+          <span class="text-[10px] font-bold uppercase" style="color: var(--aqua);">Área interna</span>
+          <button type="button" onclick="this.closest('.area-item').remove()" class="text-rose-400 text-xs">✕ Quitar</button>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div>
-            <label class="text-[10px] text-slate-400 uppercase">Nombre de la subárea</label>
-            <input placeholder="Ej. Reclutamiento"
-              class="sub-name w-full px-3 py-2 rounded-lg bg-[#0A0C0E] border border-[#22272E] text-sm" value="${data.name || ''}" />
+            <label class="label-base">Nombre del área interna</label>
+            <input placeholder="Ej. Reclutamiento" class="area-name input-base mt-1" value="${data.name || ''}" />
           </div>
           <div>
-            <label class="text-[10px] text-slate-400 uppercase">Descripción breve</label>
-            <input placeholder="Ej. Búsqueda y selección de personal"
-              class="sub-desc w-full px-3 py-2 rounded-lg bg-[#0A0C0E] border border-[#22272E] text-sm" value="${data.desc || ''}" />
+            <label class="label-base">Descripción breve</label>
+            <input placeholder="Ej. Búsqueda y selección de personal" class="area-desc input-base mt-1" value="${data.desc || ''}" />
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div>
-            <label class="text-[10px] text-slate-400 uppercase">Responsable (nombre)</label>
-            <input placeholder="Ej. Juan Pérez"
-              class="sub-owner w-full px-3 py-2 rounded-lg bg-[#0A0C0E] border border-[#22272E] text-sm" value="${data.owner || ''}" />
+            <label class="label-base">Responsable directo (nombre)</label>
+            <input placeholder="Ej. Juan Pérez" class="area-owner input-base mt-1" value="${data.owner || ''}" />
           </div>
           <div>
-            <label class="text-[10px] text-slate-400 uppercase">Puesto del responsable</label>
-            <input placeholder="Ej. Pasante de Reclutamiento"
-              class="sub-owner-role w-full px-3 py-2 rounded-lg bg-[#0A0C0E] border border-[#22272E] text-sm" value="${data.ownerRole || ''}" />
+            <label class="label-base">Puesto del responsable</label>
+            <input placeholder="Ej. Pasante de Reclutamiento" class="area-owner-role input-base mt-1" value="${data.ownerRole || ''}" />
           </div>
         </div>
 
         <div>
-          <label class="text-[10px] text-slate-400 uppercase">Tareas concretas (una por línea)</label>
+          <label class="label-base">Tareas concretas (una por línea)</label>
           <textarea placeholder="Publicar vacantes en portales&#10;Filtrar currículums&#10;Agendar entrevistas con gerentes"
-            class="sub-procs w-full px-3 py-2 rounded-lg bg-[#0A0C0E] border border-[#22272E] text-sm font-mono" rows="4">${(data.processes || []).join('\n')}</textarea>
+            class="area-processes input-base mt-1 font-mono" rows="4">${(data.processes || []).join('\n')}</textarea>
         </div>
       `;
       box.appendChild(div);
     }
 
+    // ============ RECOLECTAR DATOS ============
     function collect() {
       const fd = new FormData(document.getElementById('fg'));
-      const subareas = Array.from(document.querySelectorAll('.subarea-item')).map(div => ({
-        name: div.querySelector('.sub-name').value.trim(),
-        desc: div.querySelector('.sub-desc').value.trim(),
-        owner: div.querySelector('.sub-owner').value.trim(),
-        ownerRole: div.querySelector('.sub-owner-role').value.trim(),
-        processes: div.querySelector('.sub-procs').value.split('\n').map(s => s.trim()).filter(Boolean)
-      })).filter(s => s.name);
+      const areasInternas = Array.from(document.querySelectorAll('.area-item')).map(div => ({
+        name: div.querySelector('.area-name').value.trim(),
+        desc: div.querySelector('.area-desc').value.trim(),
+        owner: div.querySelector('.area-owner').value.trim(),
+        ownerRole: div.querySelector('.area-owner-role').value.trim(),
+        processes: div.querySelector('.area-processes').value.split('\n').map(s => s.trim()).filter(Boolean)
+      })).filter(a => a.name);
 
       return {
-        gerente: fd.get('gerente'),
+        lider: fd.get('lider'),
         puesto: fd.get('puesto'),
         sucursal: fd.get('sucursal'),
         area: fd.get('area'),
-        tareasGerente: fd.get('tareasGerente'),
+        tareasLider: fd.get('tareasLider'),
         obs: fd.get('obs'),
-        subareas,
+        areasInternas,
         timestamp: new Date().toISOString()
       };
     }
 
+    // ============ ENVIAR ============
     document.getElementById('fg').addEventListener('submit', async e => {
       e.preventDefault();
       const data = collect();
-      data.tipo = 'mapa';
+      data.tipo = 'mapa'; // seguimos usando "mapa" para que el script de Sheets lo reciba bien
 
       const msg = document.getElementById('msg');
       msg.textContent = '⏳ Enviando...';
@@ -182,25 +267,26 @@
         });
         msg.textContent = '✓ Encuesta enviada. ¡Gracias!';
         e.target.reset();
-        document.getElementById('subareas').innerHTML = '';
-        addSubarea();
+        document.getElementById('areasInternas').innerHTML = '';
+        addAreaInterna();
         setTimeout(() => msg.textContent = '', 4000);
       } catch (err) {
         msg.textContent = '⚠️ Error: ' + err.message;
       }
     });
 
+    // ============ DESCARGAR JSON ============
     function downloadJSON() {
       const data = collect();
       data.tipo = 'mapa';
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `mapa_${(data.area || 'area').replace(/\s+/g,'_')}.json`;
+      a.download = `areas_${(data.area || 'area').replace(/\s+/g,'_')}.json`;
       a.click();
     }
 
-    addSubarea();
+    addAreaInterna();
   </script>
 </body>
 </html>
