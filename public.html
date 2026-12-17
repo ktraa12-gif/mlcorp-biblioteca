@@ -1,0 +1,2175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ML CORP. — Biblioteca Corporativa de Procesos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0A0C0E; --sidebar: #0D1014; --surface: #111418; --subtle: #171B20;
+      --border: #22272E; --text: #F4F6F8; --muted: #8B95A2; --aqua: #00E5D1;
+      --aqua-soft: rgba(0, 229, 209, 0.10); --aqua-border: rgba(0, 229, 209, 0.35); --aqua-on: #0A0C0E;
+    }
+    html.light-mode {
+      --bg: #ECEAE4; --sidebar: #F4F3EF; --surface: #F6F5F1; --subtle: #E3E0D8;
+      --border: #D5D1C7; --text: #1E242B; --muted: #55606E; --aqua: #008B7E;
+      --aqua-soft: rgba(0, 139, 126, 0.11); --aqua-border: rgba(0, 139, 126, 0.38); --aqua-on: #F6F5F1;
+    }
+    html { font-size: 16px; scroll-behavior: smooth; transition: font-size 0.2s ease; }
+    html.large-text { font-size: 118%; }
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: var(--bg); color: var(--text); transition: background-color 0.25s ease, color 0.25s ease; }
+    .brand-serif { font-family: 'Playfair Display', Georgia, serif; letter-spacing: 0.04em; }
+    .sidebar-bg { background-color: var(--sidebar); border-right: 1px solid var(--border); }
+    .surface { background-color: var(--surface); border: 1px solid var(--border); }
+    .subtle { background-color: var(--subtle); }
+    .border-line { border-color: var(--border); }
+    .text-main { color: var(--text); } .text-muted { color: var(--muted); } .text-aqua { color: var(--aqua); }
+    .btn-aqua { background-color: var(--aqua); color: var(--aqua-on); }
+    .pill-aqua { background-color: var(--aqua-soft); border: 1px solid var(--aqua-border); color: var(--aqua); }
+    .card-active { transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease; }
+    .card-active:hover { border-color: var(--aqua); transform: translateY(-2px); box-shadow: 0 12px 28px -12px rgba(0, 168, 154, 0.22); }
+    .row-hover { transition: border-color 0.2s ease, transform 0.2s ease; }
+    .row-hover:hover { border-color: var(--aqua); transform: translateX(4px); }
+    .fade-in { animation: fadeIn 0.22s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    @media print { .no-print { display: none !important; } body { background: #FFFFFF !important; color: #000000 !important; } #printSheet { display: block !important; } }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <div id="toastNotice" class="no-print hidden fixed bottom-6 right-6 z-50 surface rounded-2xl px-5 py-3.5 shadow-2xl border border-[#008B7E]/50 flex items-center gap-3 fade-in">
+    <span class="w-2.5 h-2.5 rounded-full btn-aqua shrink-0"></span>
+    <div>
+      <div id="toastTitle" class="text-xs font-bold text-main">Módulo en preparación</div>
+      <div id="toastDesc" class="text-[11px] text-muted">Esta área estará disponible próximamente.</div>
+    </div>
+  </div>
+
+  <div id="searchModal" class="no-print hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm p-4 pt-20 flex items-start justify-center" onclick="if(event.target === this) closeSearch()">
+    <div class="surface w-full max-w-xl rounded-2xl overflow-hidden shadow-2xl fade-in">
+      <div class="px-4 py-3.5 border-b border-line flex items-center gap-3">
+        <svg class="w-4 h-4 text-aqua shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+        <input id="modalInput" type="text" oninput="filterSearch(this.value)" placeholder="Buscar área, proceso, rubro o regla..."
+          class="w-full bg-transparent text-sm text-main placeholder:text-slate-500 focus:outline-none" />
+        <button onclick="closeSearch()" class="text-xs text-muted hover:text-main font-semibold">ESC</button>
+      </div>
+      <div id="modalResults" class="max-h-80 overflow-y-auto divide-y border-line"></div>
+    </div>
+  </div>
+
+  <header class="sticky top-0 z-30 border-b border-line backdrop-blur-md no-print" style="background-color: color-mix(in srgb, var(--bg) 92%, transparent);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <button id="toggleSidebarBtn" onclick="toggleSidebar()"
+          class="p-2 rounded-lg surface text-main hover:border-[#008B7E] flex items-center gap-2 transition" title="Abrir o cerrar panel lateral">
+          <svg class="w-4 h-4 text-aqua" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" />
+          </svg>
+          <span class="hidden md:inline text-xs font-semibold text-muted">Menú</span>
+        </button>
+        <button onclick="navigateTo('corporate')" class="flex items-center gap-4 text-left group focus:outline-none">
+          <div class="inline-flex flex-col">
+            <span class="brand-serif text-main font-bold text-lg sm:text-xl leading-none tracking-wider group-hover:opacity-80 transition">ML CORP.</span>
+            <span class="w-full h-[1px] bg-current opacity-80 my-1 text-main"></span>
+            <span class="text-[9px] text-muted tracking-wide text-right leading-none">Ser siempre mejor que ayer</span>
+          </div>
+          <span class="hidden sm:inline-block text-xs text-muted border-l border-line pl-4">Biblioteca Corporativa de Procesos</span>
+        </button>
+      </div>
+      <div class="flex items-center gap-2">
+        <!-- ENCUESTAS PÚBLICAS EN EL HEADER -->
+        <button onclick="navigateTo('encuestaGerentes')" class="px-3 py-1.5 rounded-lg surface hover:border-[#008B7E] text-xs text-muted hover:text-main transition" title="Encuesta para Gerentes">
+          📋 Gerentes
+        </button>
+        <button onclick="navigateTo('encuestaOperaciones')" class="px-3 py-1.5 rounded-lg surface hover:border-[#008B7E] text-xs text-muted hover:text-main transition" title="Encuesta para Operaciones">
+          📝 Operaciones
+        </button>
+        <button onclick="openSearch()" class="px-3 py-1.5 rounded-lg surface hover:border-[#008B7E] text-xs text-muted hover:text-main flex items-center gap-2 transition" title="Buscar (Ctrl + K)">
+          <svg class="w-3.5 h-3.5 text-aqua" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <span class="hidden sm:inline">Buscar</span>
+        </button>
+        <div class="flex items-center p-0.5 rounded-lg surface text-xs">
+          <button id="btnDark" onclick="setTheme('dark')" class="px-2.5 py-1 rounded-md font-semibold transition">Negro</button>
+          <button id="btnLight" onclick="setTheme('light')" class="px-2.5 py-1 rounded-md font-semibold transition">Blanco</button>
+        </div>
+        <button id="btnFont" onclick="toggleFont()" class="px-2.5 py-1.5 rounded-lg surface hover:border-[#008B7E] text-xs font-semibold text-main transition" title="Aumentar tamaño de letra">
+          <span class="text-aqua">A+</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="flex-1 w-full flex relative no-print">
+    <div id="sidebarBackdrop" onclick="toggleSidebar(false)" class="hidden fixed inset-0 z-30 bg-black/50 backdrop-blur-[1px]"></div>
+
+    <aside id="appSidebar" class="sidebar-bg fixed top-16 left-0 z-40 h-[calc(100vh-4rem)] w-72 -translate-x-full transition-transform duration-250 ease-out flex flex-col justify-between p-4 overflow-y-auto shadow-2xl">
+      <div class="space-y-5">
+        <div class="flex items-center justify-between pb-3 border-b border-line">
+          <span id="sidebarContextBadge" class="text-[11px] font-bold uppercase tracking-wider text-aqua">Navegación</span>
+          <button onclick="toggleSidebar(false)" class="p-1.5 rounded-lg subtle text-muted hover:text-main transition" title="Cerrar panel">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <button onclick="openSearch(); toggleSidebar(false);"
+          class="w-full px-3 py-2 rounded-xl surface hover:border-[#008B7E] flex items-center justify-between text-xs text-muted hover:text-main transition">
+          <span class="flex items-center gap-2">
+            <svg class="w-3.5 h-3.5 text-aqua" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <span>Buscar en ML CORP.</span>
+          </span>
+          <span class="text-[10px] font-bold text-aqua">Ctrl K</span>
+        </button>
+        <div id="sidebarDynamicContent" class="space-y-4"></div>
+      </div>
+      <div class="surface rounded-xl p-3.5 mt-6">
+        <div class="flex items-center justify-between text-xs font-bold mb-1.5">
+          <span class="text-main">Inducción</span>
+          <span id="progressLabel" class="text-aqua">0 / 0</span>
+        </div>
+        <div class="w-full h-1.5 rounded-full subtle overflow-hidden">
+          <div id="progressBar" class="h-full btn-aqua transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <p class="text-[11px] text-muted mt-2 leading-snug">Completa el quiz al final de cada manual para marcarlo como leído.</p>
+      </div>
+    </aside>
+
+    <main class="flex-1 min-w-0 max-w-4xl mx-auto px-5 py-10 md:py-14">
+      <nav id="breadcrumbBar" class="hidden mb-8 flex flex-wrap items-center gap-2 text-xs text-muted"></nav>
+
+      <!-- VISTA CORPORATIVA -->
+      <section id="viewCorporate" class="fade-in space-y-10">
+        <div class="max-w-2xl space-y-4">
+          <div class="inline-flex flex-col">
+            <span class="brand-serif text-main font-bold text-3xl sm:text-4xl leading-none tracking-wider">ML CORP.</span>
+            <span class="w-full h-[1.5px] bg-current opacity-85 my-1.5 text-main"></span>
+            <span class="text-xs text-muted tracking-wide text-right">Ser siempre mejor que ayer</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-main pt-2">Portal Corporativo de Procesos</h1>
+          <p class="text-sm sm:text-base text-muted leading-relaxed">Selecciona tu área operativa para consultar sus procedimientos estandarizados y guías visuales de inducción.</p>
+        </div>
+
+        <div class="relative">
+          <div class="surface rounded-xl px-4 py-3 flex items-center gap-3 focus-within:border-[#008B7E] transition">
+            <svg class="w-4 h-4 text-aqua shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input type="text" oninput="quickFilter(this.value)"
+              placeholder="Buscar un manual o documento directamente..."
+              class="w-full bg-transparent text-sm text-main placeholder:text-slate-500 focus:outline-none" />
+          </div>
+          <div id="quickResults" class="hidden mt-2 surface rounded-xl divide-y border-line overflow-hidden"></div>
+        </div>
+
+        <div class="space-y-4">
+          <div class="text-xs font-semibold uppercase tracking-wider text-muted">Áreas de la Organización</div>
+          <div id="areasGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- VISTA ÁREA -->
+      <section id="viewArea" class="hidden fade-in space-y-10">
+        <div class="max-w-xl space-y-2">
+          <span class="text-xs font-bold uppercase tracking-widest text-aqua">Área Corporativa</span>
+          <h1 id="areaTitle" class="text-2xl sm:text-3xl font-bold tracking-tight text-main"></h1>
+          <p id="areaDesc" class="text-sm text-muted leading-relaxed"></p>
+        </div>
+        <div id="subareasGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- VISTA SUBÁREA -->
+      <section id="viewSubarea" class="hidden fade-in space-y-10">
+        <div class="max-w-xl space-y-2">
+          <span id="subareaBreadcrumb" class="text-xs font-bold uppercase tracking-widest text-aqua"></span>
+          <h1 id="subareaTitle" class="text-2xl sm:text-3xl font-bold tracking-tight text-main"></h1>
+          <p id="subareaDesc" class="text-sm text-muted leading-relaxed"></p>
+        </div>
+        <div class="space-y-3">
+          <div class="text-xs font-semibold uppercase tracking-wider text-muted pb-1">
+            Manuales disponibles (<span id="subareaManualCount">0</span>)
+          </div>
+          <div id="subareaManualGrid" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- VISTA MANUAL -->
+      <section id="viewManual" class="hidden fade-in space-y-10"></section>
+
+      <!-- NUEVA VISTA: ENCUESTA GERENTES (PÚBLICA) -->
+      <section id="viewEncuestaGerentes" class="hidden fade-in space-y-8">
+        <div class="max-w-xl space-y-2">
+          <span class="text-xs font-bold uppercase tracking-widest text-aqua">Levantamiento Organizacional</span>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-main">Encuesta para Gerentes</h1>
+          <p class="text-sm text-muted leading-relaxed">Mapeo rápido de áreas, subáreas y procesos clave. Tiempo estimado: 5 minutos.</p>
+        </div>
+
+        <form id="fg" class="space-y-4 surface rounded-2xl p-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="text-[10px] font-bold text-muted uppercase">Nombre completo</label>
+              <input name="gerente" required class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none focus:border-[#008B7E]" /></div>
+            <div><label class="text-[10px] font-bold text-muted uppercase">Puesto</label>
+              <input name="puesto" required class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none focus:border-[#008B7E]" /></div>
+            <div><label class="text-[10px] font-bold text-muted uppercase">Sucursal</label>
+              <input name="sucursal" required class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none focus:border-[#008B7E]" /></div>
+            <div><label class="text-[10px] font-bold text-muted uppercase">Área que lidera</label>
+              <input name="area" required placeholder="Ej. Gestión del Talento Humano" class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none focus:border-[#008B7E]" /></div>
+          </div>
+
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-aqua">Subáreas y sus procesos</span>
+              <button type="button" onclick="addSubareaGerente()" class="px-3 py-1.5 rounded-lg btn-aqua text-[11px] font-bold">➕ Agregar subárea</button>
+            </div>
+            <div id="gerenteSubareas" class="space-y-3"></div>
+          </div>
+
+          <div>
+            <label class="text-[10px] font-bold text-muted uppercase">Observaciones (opcional)</label>
+            <textarea name="obs" rows="2" class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none"></textarea>
+          </div>
+
+          <div class="flex flex-wrap gap-2 items-center">
+            <button type="submit" class="px-4 py-2 rounded-xl btn-aqua text-xs font-bold">📤 Enviar encuesta</button>
+            <button type="button" onclick="descargarJSONGerente()" class="px-4 py-2 rounded-xl surface text-xs font-bold text-muted">📥 Descargar JSON</button>
+            <span id="fgMsg" class="text-xs text-aqua font-semibold"></span>
+          </div>
+        </form>
+      </section>
+
+      <!-- NUEVA VISTA: ENCUESTA OPERACIONES (PÚBLICA) -->
+      <section id="viewEncuestaOperaciones" class="hidden fade-in space-y-8">
+        <div class="max-w-xl space-y-2">
+          <span class="text-xs font-bold uppercase tracking-widest text-aqua">Levantamiento de Procesos</span>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-main">Encuesta para Operaciones</h1>
+          <p class="text-sm text-muted leading-relaxed">Completa un formulario por cada proceso que ejecutas. Tiempo estimado: 5 a 8 minutos por proceso.</p>
+        </div>
+
+        <form id="fp" class="space-y-4 surface rounded-2xl p-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="text-[10px] font-bold text-muted uppercase">Área</label>
+              <input name="area" required placeholder="Ej. gth" class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none focus:border-[#008B7E]" /></div>
+            <div><label class="text-[10px] font-bold text-muted uppercase">Subárea</label>
+              <input name="subarea" required placeholder="Ej. archivo" class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none focus:border-[#008B7E]" /></div>
+            <div class="sm:col-span-2"><label class="text-[10px] font-bold text-muted uppercase">Título del proceso</label>
+              <input name="title" required class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none focus:border-[#008B7E]" /></div>
+            <div class="sm:col-span-2"><label class="text-[10px] font-bold text-muted uppercase">Subtítulo / propósito</label>
+              <textarea name="subtitle" rows="2" class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none"></textarea></div>
+            <div><label class="text-[10px] font-bold text-muted uppercase">Responsable</label>
+              <input name="owner" required class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none focus:border-[#008B7E]" /></div>
+            <div><label class="text-[10px] font-bold text-muted uppercase">Disparador (inicio)</label>
+              <input name="start" class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none" /></div>
+            <div class="sm:col-span-2"><label class="text-[10px] font-bold text-muted uppercase">Resultado final (cierre)</label>
+              <input name="end" class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none" /></div>
+          </div>
+
+          <div>
+            <label class="text-[10px] font-bold text-muted uppercase">Pasos (uno por línea: Título | Descripción)</label>
+            <textarea name="steps" rows="4" required placeholder="Recibir documentación | Recepción de papeles..." class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none font-mono"></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="sm:col-span-2"><label class="text-[10px] font-bold text-muted uppercase">Decisión: pregunta</label>
+              <input name="decQ" class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none" /></div>
+            <div><label class="text-[10px] font-bold text-muted uppercase">SÍ →</label>
+              <input name="decYes" class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none" /></div>
+            <div><label class="text-[10px] font-bold text-muted uppercase">NO →</label>
+              <input name="decNo" class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none" /></div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="text-[10px] font-bold text-muted uppercase">✓ Regla clave</label>
+              <textarea name="doRule" rows="2" class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none"></textarea></div>
+            <div><label class="text-[10px] font-bold text-muted uppercase">✕ Evitar</label>
+              <textarea name="dontRule" rows="2" class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none"></textarea></div>
+          </div>
+
+          <div>
+            <label class="text-[10px] font-bold text-muted uppercase">Quiz (pregunta | opción1 | opción2 | correcta 0 o 1)</label>
+            <textarea name="quiz" rows="3" class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none font-mono"></textarea>
+          </div>
+
+          <div class="flex flex-wrap gap-2 items-center">
+            <button type="submit" class="px-4 py-2 rounded-xl btn-aqua text-xs font-bold">📤 Enviar proceso</button>
+            <button type="button" onclick="descargarJSONProceso()" class="px-4 py-2 rounded-xl surface text-xs font-bold text-muted">📥 Descargar JSON</button>
+            <span id="fpMsg" class="text-xs text-aqua font-semibold"></span>
+          </div>
+        </form>
+      </section>
+
+    </main>
+  </div>
+
+  <footer class="border-t border-line py-6 px-5 text-xs text-muted no-print">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <span><strong class="brand-serif text-main">ML CORP.</strong> — Ser siempre mejor que ayer</span>
+      <span>Biblioteca Corporativa • CELOXSA • v0.8</span>
+    </div>
+  </footer>
+
+  <!-- HOJA DE IMPRESIÓN -->
+  <div id="printSheet" class="hidden p-8 text-black bg-white">
+    <div class="border-2 border-black p-4 mb-4">
+      <div class="flex justify-between items-center border-b-2 border-black pb-2 mb-3">
+        <div>
+          <div class="brand-serif font-bold text-lg leading-none">ML CORP.</div>
+          <div class="text-[10px]">Ser siempre mejor que ayer</div>
+        </div>
+        <span class="font-bold text-sm">FICHA DE CONTENIDO DE EXPEDIENTE LABORAL</span>
+      </div>
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <div><strong>COLABORADOR(A):</strong> _______________________________________</div>
+        <div><strong>F. INGRESO:</strong> ____ / ____ / 2026</div>
+        <div><strong>UBICACIÓN:</strong> CELOXSA / ML CORP.</div>
+        <div><strong>CARGO:</strong> ______________________________________________</div>
+      </div>
+    </div>
+    <table class="w-full border-collapse border border-black text-xs">
+      <thead>
+        <tr class="bg-gray-200">
+          <th class="border border-black p-1.5 text-left w-10">#</th>
+          <th class="border border-black p-1.5 text-left">DOCUMENTOS</th>
+          <th class="border border-black p-1.5 text-center w-24">PRESENTE</th>
+          <th class="border border-black p-1.5 text-center w-24">EN ESPERA</th>
+          <th class="border border-black p-1.5 text-left">OBSERVACIONES</th>
+        </tr>
+      </thead>
+      <tbody id="printTableBody"></tbody>
+    </table>
+    <div class="mt-8 text-xs">
+      <strong>ELABORADO POR:</strong> ___________________________________________ &nbsp;&nbsp;&nbsp; <strong>FIRMA ARCHIVO:</strong> ___________________________
+    </div>
+  </div>
+
+  <!-- IA -->
+  <button id="aiToggle" onclick="toggleAI()"
+    class="no-print fixed bottom-6 left-6 z-40 w-14 h-14 rounded-full btn-aqua shadow-2xl flex items-center justify-center text-xl font-bold"
+    title="Asistente IA">🤖</button>
+
+  <div id="aiPanel" class="no-print hidden fixed bottom-24 left-6 z-40 w-80 sm:w-96 surface rounded-2xl shadow-2xl overflow-hidden flex flex-col" style="height: 520px;">
+    <div class="px-4 py-3 border-b border-line flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full btn-aqua"></span>
+        <span class="text-xs font-bold text-aqua">Asistente ML CORP.</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="clearAIChat()" class="text-[10px] text-muted hover:text-main">Limpiar</button>
+        <button onclick="toggleAI()" class="text-muted hover:text-main text-xs font-bold">✕</button>
+      </div>
+    </div>
+    <div id="aiMessages" class="flex-1 overflow-y-auto p-3 space-y-2 text-xs"></div>
+    <div class="px-3 pb-2 flex flex-wrap gap-1.5">
+      <button onclick="quickAsk('¿Cómo abro un expediente nuevo?')" class="px-2 py-1 rounded-lg subtle text-[10px] text-muted hover:text-main transition">Abrir expediente</button>
+      <button onclick="quickAsk('¿Cómo presto un expediente?')" class="px-2 py-1 rounded-lg subtle text-[10px] text-muted hover:text-main transition">Préstamo</button>
+      <button onclick="quickAsk('¿Qué hago si falta un documento?')" class="px-2 py-1 rounded-lg subtle text-[10px] text-muted hover:text-main transition">Doc. faltante</button>
+    </div>
+    <div class="p-2 border-t border-line flex gap-2">
+      <input id="aiInput" onkeydown="if(event.key==='Enter') sendAI()"
+        placeholder="Pregunta sobre un proceso..."
+        class="flex-1 px-3 py-2 rounded-xl subtle text-xs text-main placeholder:text-slate-500 focus:outline-none focus:border-[#008B7E]" />
+      <button onclick="sendAI()" class="px-3 py-2 rounded-xl btn-aqua text-xs font-bold">→</button>
+    </div>
+  </div>
+
+  <!-- BOTÓN DEV -->
+  <button id="devToggle" onclick="toggleDevPanel()"
+    class="no-print fixed bottom-6 right-6 z-40 px-3 py-2 rounded-xl subtle border border-line text-[10px] font-bold text-muted hover:text-aqua hover:border-[#008B7E] transition"
+    title="Panel Developer">⚙️ DEV</button>
+
+  <!-- PANEL DEV -->
+  <div id="devPanel" class="no-print hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm p-4 overflow-y-auto"
+       onclick="if(event.target===this) toggleDevPanel()">
+    <div class="surface max-w-5xl mx-auto rounded-2xl p-6 space-y-5 fade-in">
+      <div class="flex items-center justify-between border-b border-line pb-4">
+        <div>
+          <div class="text-xs font-bold uppercase tracking-widest text-aqua">Panel Developer</div>
+          <h2 class="text-lg font-bold text-main mt-0.5">Gestor de Procesos</h2>
+        </div>
+        <button onclick="toggleDevPanel()" class="text-muted hover:text-main text-sm font-bold">✕ Cerrar</button>
+      </div>
+
+      <div class="flex flex-wrap gap-2 border-b border-line pb-2">
+        <button id="tabBtnManual" onclick="devTab('manual')" class="dev-tab px-3 py-2 text-xs font-bold text-aqua border-b-2 border-[#008B7E]">➕ Manual</button>
+        <button id="tabBtnAreas" onclick="devTab('areas')" class="dev-tab px-3 py-2 text-xs font-bold text-muted">📂 Áreas y Subáreas</button>
+        <button id="tabBtnList" onclick="devTab('list')" class="dev-tab px-3 py-2 text-xs font-bold text-muted">📋 Manuales</button>
+        <button id="tabBtnImport" onclick="devTab('import')" class="dev-tab px-3 py-2 text-xs font-bold text-muted">🤖 Importar Masivo (Bot)</button>
+        <button id="tabBtnOpiniones" onclick="devTab('opiniones')" class="dev-tab px-3 py-2 text-xs font-bold text-muted">📊 Opiniones</button>
+      </div>
+
+      <!-- TAB MANUAL -->
+      <div id="devTabManual" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div><label class="text-[10px] font-bold text-muted uppercase">Key (ID único)</label>
+            <input id="devKey" placeholder="ej: contrato" class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none focus:border-[#008B7E]" /></div>
+          <div><label class="text-[10px] font-bold text-muted uppercase">Código fijo</label>
+            <input id="devCode" placeholder="GTH-ARC-001" class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none focus:border-[#008B7E]" /></div>
+          <div><label class="text-[10px] font-bold text-muted uppercase">Número / Orden</label>
+            <div class="flex gap-1 mt-1">
+              <input id="devNum" placeholder="04" class="w-20 px-2 py-2 rounded-xl subtle text-xs text-main focus:outline-none" />
+              <input id="devOrder" type="number" placeholder="4" class="flex-1 px-2 py-2 rounded-xl subtle text-xs text-main focus:outline-none" />
+            </div></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="text-[10px] font-bold text-muted uppercase">Área</label>
+            <select id="devArea" class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main"></select></div>
+          <div><label class="text-[10px] font-bold text-muted uppercase">Subárea</label>
+            <select id="devSubarea" class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main"></select></div>
+        </div>
+        <div><label class="text-[10px] font-bold text-muted uppercase">Título</label>
+          <input id="devTitle" placeholder="Título del manual" class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none focus:border-[#008B7E]" /></div>
+        <div><label class="text-[10px] font-bold text-muted uppercase">Subtítulo</label>
+          <textarea id="devSubtitle" rows="2" placeholder="Descripción breve" class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none"></textarea></div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div><label class="text-[10px] font-bold text-muted uppercase">Inicio</label>
+            <input id="devStart" placeholder="Cuándo inicia" class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none" /></div>
+          <div><label class="text-[10px] font-bold text-muted uppercase">Responsable</label>
+            <input id="devOwner" placeholder="Quién lo ejecuta" class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none" /></div>
+          <div><label class="text-[10px] font-bold text-muted uppercase">Cierre</label>
+            <input id="devEnd" placeholder="Cuándo termina" class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none" /></div>
+        </div>
+        <div><label class="text-[10px] font-bold text-muted uppercase">Pasos (uno por línea: Título | Descripción)</label>
+          <textarea id="devSteps" rows="4" placeholder="Recibir documentación | Recepción de papeles..." class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none font-mono"></textarea></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="text-[10px] font-bold text-muted uppercase">Decisión: pregunta</label>
+            <input id="devDecQ" placeholder="¿Está completo?" class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none" /></div>
+          <div><label class="text-[10px] font-bold text-muted uppercase">SÍ →</label>
+            <input id="devDecYes" placeholder="Si sí..." class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none" /></div>
+          <div class="sm:col-span-2"><label class="text-[10px] font-bold text-muted uppercase">NO →</label>
+            <input id="devDecNo" placeholder="Si no..." class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none" /></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="text-[10px] font-bold text-muted uppercase">✓ Regla clave</label>
+            <textarea id="devDo" rows="2" class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none"></textarea></div>
+          <div><label class="text-[10px] font-bold text-muted uppercase">✕ Evitar</label>
+            <textarea id="devDont" rows="2" class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none"></textarea></div>
+        </div>
+        <div><label class="text-[10px] font-bold text-muted uppercase">Quiz (uno por línea: pregunta | opción1 | opción2 | correcta(0 o 1))</label>
+          <textarea id="devQuiz" rows="3" placeholder="¿Cuántos rubros tiene la ficha? | 16 rubros | 10 rubros | 0" class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none font-mono"></textarea></div>
+        <div>
+          <label class="text-[10px] font-bold text-muted uppercase">Manuales relacionados (por código o clave)</label>
+          <div id="devRelatedBox" class="mt-1 flex flex-wrap gap-2"></div>
+        </div>
+        <div class="flex flex-wrap gap-2 pt-2">
+          <button onclick="devSave()" class="px-4 py-2 rounded-xl btn-aqua text-xs font-bold">💾 Guardar manual</button>
+          <button onclick="devClearForm()" class="px-4 py-2 rounded-xl surface text-xs font-bold text-muted hover:text-main">Limpiar</button>
+          <span id="devMsg" class="text-xs self-center text-aqua font-semibold"></span>
+        </div>
+      </div>
+
+      <!-- TAB AREAS -->
+      <div id="devTabAreas" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-xs text-muted">Crea, edita, habilita o borra áreas y subáreas. Elige su icono y el texto de su recuadro.</p>
+          <button onclick="openAreaModal()" class="px-4 py-2 rounded-xl btn-aqua text-xs font-bold">➕ Nueva Área</button>
+        </div>
+        <div id="devAreasContainer" class="space-y-3"></div>
+      </div>
+
+      <!-- TAB LIST -->
+      <div id="devTabList" class="hidden space-y-3">
+        <div id="devList" class="space-y-2"></div>
+      </div>
+
+      <!-- TAB IMPORT -->
+      <div id="devTabImport" class="hidden space-y-4">
+        <div class="surface rounded-xl p-4 space-y-2">
+          <div class="text-xs font-bold text-aqua">🤖 Bot de Importación Masiva</div>
+          <p class="text-xs text-muted">Pega aquí el JSON generado por las encuestas (con <code class="text-aqua">areasNuevas</code> y <code class="text-aqua">manuales</code>, o un array de manuales).</p>
+        </div>
+
+        <div>
+          <label class="text-[10px] font-bold text-muted uppercase">JSON de procesos</label>
+          <textarea id="botInput" rows="10" placeholder='{ "manuales": [ ... ] }' class="w-full mt-2 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none font-mono"></textarea>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button onclick="runBot()" class="px-4 py-2 rounded-xl btn-aqua text-xs font-bold">🤖 Ejecutar Bot</button>
+          <button onclick="document.getElementById('botInput').value=''" class="px-4 py-2 rounded-xl surface text-xs font-bold text-muted">Limpiar</button>
+        </div>
+        <div id="botMsg" class="text-xs text-aqua font-semibold"></div>
+        <div id="botLog" class="surface rounded-xl p-3 max-h-48 overflow-y-auto text-[11px] font-mono space-y-1"></div>
+
+        <div class="border-t border-line pt-4 space-y-2">
+          <label class="text-[10px] font-bold text-muted uppercase">📤 Exportar todo (áreas + manuales)</label>
+          <div class="flex gap-2">
+            <button onclick="devExport()" class="px-4 py-2 rounded-xl btn-aqua text-xs font-bold">Descargar respaldo JSON</button>
+            <button onclick="clearAllLocal()" class="px-4 py-2 rounded-xl surface text-xs font-bold text-rose-500">🗑️ Reiniciar todo</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB OPINIONES -->
+      <div id="devTabOpiniones" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-xs text-muted">Opiniones enviadas por los colaboradores al finalizar cada manual.</p>
+          <div class="flex gap-2">
+            <button onclick="loadOpiniones()" class="px-3 py-2 rounded-xl surface text-xs font-bold text-muted hover:text-main">🔄 Recargar</button>
+            <button onclick="downloadOpinionesPDF()" class="px-4 py-2 rounded-xl btn-aqua text-xs font-bold">📄 Descargar PDF</button>
+          </div>
+        </div>
+        <div id="opinionesList" class="space-y-2 text-xs"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ÁREA / SUBÁREA -->
+  <div id="areaModal" class="no-print hidden fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm p-4 flex items-center justify-center"
+       onclick="if(event.target===this) closeAreaModal()">
+    <div class="surface max-w-lg w-full rounded-2xl p-6 space-y-4 fade-in max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-line pb-3">
+        <h3 id="areaModalTitle" class="text-base font-bold text-main">Nueva Área</h3>
+        <button onclick="closeAreaModal()" class="text-muted hover:text-main text-sm font-bold">✕</button>
+      </div>
+      <input type="hidden" id="amParent" />
+      <input type="hidden" id="amEditIdx" />
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div><label class="text-[10px] font-bold text-muted uppercase">Key</label>
+          <input id="amKey" placeholder="ej: rrhh" class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none focus:border-[#008B7E]" /></div>
+        <div><label class="text-[10px] font-bold text-muted uppercase">Icono</label>
+          <select id="amIcon" class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none"></select></div>
+      </div>
+      <div><label class="text-[10px] font-bold text-muted uppercase">Nombre</label>
+        <input id="amName" placeholder="Nombre visible" class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none" /></div>
+      <div><label class="text-[10px] font-bold text-muted uppercase">Descripción (texto del recuadro)</label>
+        <textarea id="amDesc" rows="2" class="w-full mt-1 px-3 py-2 rounded-xl subtle text-xs text-main focus:outline-none"></textarea></div>
+      <div class="flex items-center gap-2">
+        <input type="checkbox" id="amEnabled" checked class="w-4 h-4 accent-[#00E5D1]" />
+        <label for="amEnabled" class="text-xs font-semibold text-main cursor-pointer">Habilitada</label>
+      </div>
+      <div id="amPreview" class="surface rounded-xl p-4">
+        <div class="text-[10px] text-muted uppercase font-bold mb-2">Vista previa</div>
+        <div class="flex items-center gap-3">
+          <span id="amPreviewIcon" class="w-10 h-10 rounded-xl pill-aqua flex items-center justify-center"></span>
+          <div>
+            <div id="amPreviewName" class="text-sm font-bold text-main">Nombre</div>
+            <div id="amPreviewDesc" class="text-xs text-muted">Descripción</div>
+          </div>
+        </div>
+      </div>
+      <div class="flex gap-2 justify-end pt-2">
+        <button onclick="closeAreaModal()" class="px-4 py-2 rounded-xl surface text-xs font-bold text-muted">Cancelar</button>
+        <button onclick="saveAreaModal()" class="px-4 py-2 rounded-xl btn-aqua text-xs font-bold">💾 Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============ CONFIGURACIÓN IA (GROQ) ============
+    const AI_CONFIG = {
+      provider: 'groq',
+      apiKey: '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',
+      groqModel: 'llama-3.1-8b-instant'
+    };
+
+    // ============ ICONOS ============
+    const ICONS = {
+      users: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z',
+      folder: 'M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4',
+      building: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4',
+      wallet: 'M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z',
+      box: 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4',
+      gear: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z',
+      doc: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
+      search: 'M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z',
+      money: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+      dots: '•••'
+    };
+
+    function iconSvg(name, sizeClass = 'w-5 h-5') {
+      const path = ICONS[name] || ICONS.folder;
+      if (name === 'dots') return `<span class="font-bold text-sm">•••</span>`;
+      return `<svg class="${sizeClass}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="${path}" />
+      </svg>`;
+    }
+
+    // ============ ESTRUCTURA POR DEFECTO ============
+    const DEFAULT_AREAS = {
+      corporate: [
+        {
+          key: 'gth', name: 'Gestión del Talento Humano', desc: 'Archivo, expedientes laborales, contratación, reclutamiento y nómina.',
+          icon: 'users', enabled: true, subareas: [
+            { key: 'archivo', name: 'Archivo y Expedientes', desc: 'Apertura con ficha de 16 rubros, consulta/préstamo físico y actualización continua.', icon: 'folder', enabled: true },
+            { key: 'contratos', name: 'Contratos', desc: 'Elaboración, renovación, adendums y formalización contractual.', icon: 'doc', enabled: false },
+            { key: 'reclutamiento', name: 'Reclutamiento', desc: 'Requisición de personal, entrevistas, pruebas y selección.', icon: 'search', enabled: false },
+            { key: 'nomina', name: 'Nómina', desc: 'Cálculo salarial, incentivos, deducciones INSS y liquidaciones.', icon: 'money', enabled: false }
+          ]
+        },
+        {
+          key: 'administracion', name: 'Administración', desc: 'Compras, servicios generales, activos fijos y gestión administrativa.',
+          icon: 'building', enabled: false, subareas: [
+            { key: 'compras', name: 'Compras', desc: 'Solicitudes, órdenes y proveedores.', icon: 'box', enabled: false },
+            { key: 'servicios', name: 'Servicios Generales', desc: 'Mantenimiento, limpieza y logística interna.', icon: 'gear', enabled: false }
+          ]
+        },
+        {
+          key: 'contabilidad', name: 'Contabilidad', desc: 'Facturación, cuentas por pagar, tesorería y cierres contables.',
+          icon: 'wallet', enabled: false, subareas: [
+            { key: 'facturacion', name: 'Facturación', desc: 'Emisión, control y cobro.', icon: 'doc', enabled: false },
+            { key: 'cxp', name: 'Cuentas por Pagar', desc: 'Proveedores y programación de pagos.', icon: 'money', enabled: false }
+          ]
+        },
+        {
+          key: 'logistica', name: 'Logística', desc: 'Recepción, control de inventarios, almacenamiento y despachos.',
+          icon: 'box', enabled: false, subareas: [
+            { key: 'bodega', name: 'Bodega', desc: 'Control de inventario y almacenamiento.', icon: 'box', enabled: false },
+            { key: 'despacho', name: 'Despachos', desc: 'Preparación y envío de pedidos.', icon: 'box', enabled: false }
+          ]
+        },
+        {
+          key: 'operaciones', name: 'Operaciones', desc: 'Procesos operativos de planta CELOXSA y estándares de producción.',
+          icon: 'gear', enabled: false, subareas: [
+            { key: 'produccion', name: 'Producción', desc: 'Líneas de producción y estándares.', icon: 'gear', enabled: false },
+            { key: 'calidad', name: 'Calidad', desc: 'Inspección y control de calidad.', icon: 'search', enabled: false }
+          ]
+        }
+      ]
+    };
+
+    let areasConfig = JSON.parse(JSON.stringify(DEFAULT_AREAS));
+    let manuals = {};
+    let completedManuals = {};
+    let quizState = {};
+    let feedbackSent = {};
+    let searchData = [];
+
+    const rubros = [
+      { id: 1, name: "Contrato", ok: false },
+      { id: 2, name: "Solicitud de empleo", ok: true },
+      { id: 3, name: "Entrevista previa", ok: true },
+      { id: 4, name: "Cédula", ok: true },
+      { id: 5, name: "INSS", ok: true },
+      { id: 6, name: "Carta BAC", ok: true },
+      { id: 7, name: "CV", ok: true },
+      { id: 8, name: "Récord de policía", ok: true },
+      { id: 9, name: "Cartas de recomendación", ok: true },
+      { id: 10, name: "Certificado de salud", ok: true },
+      { id: 11, name: "Descripción del puesto", ok: false },
+      { id: 12, name: "Guion de bienvenida", ok: false },
+      { id: 13, name: "Adendum", ok: false },
+      { id: 14, name: "Bonificaciones", ok: false },
+      { id: 15, name: "Valoración psicológica", ok: false },
+      { id: 16, name: "Otros", ok: false }
+    ];
+
+    const DEFAULT_MANUALS = {
+      apertura: {
+        num: "01", code: "GTH-ARC-001", order: 1,
+        title: "Apertura y Conformación de Expediente",
+        subtitle: "Estandariza la recepción de documentos de nuevo ingreso y su registro en la Ficha de 16 rubros.",
+        start: "Reclutamiento entrega carpeta de persona contratada.",
+        owner: "Encargado(a) de Archivo y Expedientes",
+        end: "Expediente archivado con Ficha de 16 rubros diligenciada.",
+        area: "gth", subarea: "archivo",
+        related: ["GTH-ARC-002", "GTH-ARC-003"],
+        steps: [
+          { n: "1", t: "Recibir documentación", d: "Recepción de papeles recopilados por reclutamiento." },
+          { n: "2", t: "Escanear respaldo", d: "Digitalizar documentos para base de datos." },
+          { n: "3", t: "Llenar Ficha (16 ítems)", d: "Registrar qué está presente y qué queda en espera." },
+          { n: "4", t: "Archivar y dar seguimiento", d: "Guardar legajo y dar seguimiento a faltantes." }
+        ],
+        decision: {
+          q: "¿La documentación está completa?",
+          yes: "SÍ: Incorporar y ordenar todo dentro del expediente físico.",
+          no: "NO: Dejar faltantes «en espera» sin marcar «pendiente» en físico."
+        },
+        doRule: "Abrir expediente el mismo día y dar seguimiento continuo a documentos «en espera».",
+        dontRule: "Nunca marcar «Pendiente» dentro de la ficha física archivada.",
+        hasFicha: true,
+        quiz: [
+          { q: "1. Si falta el Récord de Policía, ¿cómo se maneja en físico?", options: ["Se marca 'Pendiente' con lapicero", "Se deja 'En espera' sin marcar pendiente"], correct: 1 },
+          { q: "2. ¿Cuántos rubros oficiales tiene la Ficha?", options: ["16 rubros", "10 rubros"], correct: 0 },
+          { q: "3. ¿Qué se hace antes de archivar?", options: ["Escanearlos para respaldo", "Esperar un mes"], correct: 0 }
+        ]
+      },
+      prestamo: {
+        num: "02", code: "GTH-ARC-002", order: 2,
+        title: "Consulta, Préstamo y Devolución",
+        subtitle: "Controla las revisiones internas y salidas físicas de expedientes.",
+        start: "Un área solicita consultar o retirar un expediente.",
+        owner: "Encargado(a) de Archivo y Expedientes",
+        end: "Expediente devuelto y reubicado en archivo.",
+        area: "gth", subarea: "archivo",
+        related: ["GTH-ARC-003", "GTH-ARC-001"],
+        steps: [
+          { n: "1", t: "Validar solicitud", d: "Confirmar motivo y autorización." },
+          { n: "2", t: "Localizar expediente", d: "Ubicar la carpeta física." },
+          { n: "3", t: "Registrar salida", d: "Anotar responsable, fecha y plazo." },
+          { n: "4", t: "Recibir y resguardar", d: "Verificar integridad y archivar." }
+        ],
+        decision: {
+          q: "¿Es consulta interna o préstamo físico?",
+          yes: "Consulta Interna: Revisión bajo supervisión.",
+          no: "Préstamo Físico: Sale con custodia y fecha límite."
+        },
+        doRule: "Registrar quién tiene el expediente, fecha/hora de salida y verificar hojas al regreso.",
+        dontRule: "Nunca entregar sin registro de salida ni plazo acordado.",
+        hasBitacora: true,
+        quiz: [
+          { q: "1. ¿Qué es obligatorio antes de sacar un expediente?", options: ["Registrar salida y plazo", "Solo avisar verbalmente"], correct: 0 },
+          { q: "2. Si ya está prestado, ¿qué se hace?", options: ["Se informa y se anota turno", "Se entrega otro"], correct: 0 },
+          { q: "3. ¿Qué se verifica al devolverlo?", options: ["Que regrese completo", "Nada"], correct: 0 }
+        ]
+      },
+      actualizacion: {
+        num: "03", code: "GTH-ARC-003", order: 3,
+        title: "Actualización, Mantenimiento y Depuración",
+        subtitle: "Incorpora nuevos soportes y ordena la depuración de archivos.",
+        start: "Gerencia GH entrega documento nuevo o inicia depuración.",
+        owner: "Encargado(a) de Archivo y Expedientes",
+        end: "Documento escaneado, registrado y anexado.",
+        area: "gth", subarea: "archivo",
+        related: ["GTH-ARC-001", "GTH-ARC-002"],
+        steps: [
+          { n: "1", t: "Recibir de Gerencia GH", d: "Recepción del documento." },
+          { n: "2", t: "Escanear y registrar", d: "Digitalizar e ingresar a base de datos." },
+          { n: "3", t: "Localizar y anexar", d: "Ubicar expediente e incorporar documento." },
+          { n: "4", t: "Cierre / Depurar", d: "Depurar inactivos según criterio GH." }
+        ],
+        categories: [
+          { t: "Disciplina", d: "Actas, llamados de atención, evaluaciones." },
+          { t: "Movimientos", d: "Cambios de puesto, salario, adendums." },
+          { t: "Incidencias", d: "Subsidios INSS, permisos, vacaciones." },
+          { t: "Pendientes ingreso", d: "Documentos «en espera»." },
+          { t: "Capacitación", d: "Constancias, inducciones, reconocimientos." },
+          { t: "Cierre laboral", d: "Renuncias, finiquitos, entrega de activos." }
+        ],
+        doRule: "Escanear y registrar antes de anexar al legajo físico.",
+        dontRule: "No anexar sin escanear ni depurar sin aprobación de GH.",
+        quiz: [
+          { q: "1. ¿Cuál es el orden correcto?", options: ["Anexar primero y escanear después", "Escanear/registrar y anexar"], correct: 1 },
+          { q: "2. ¿Dónde se archivan finiquitos?", options: ["En Cierre laboral", "Se desechan"], correct: 0 },
+          { q: "3. ¿Se requiere firma extra?", options: ["No, cierre ágil", "Sí, 3 firmas"], correct: 0 }
+        ]
+      }
+    };
+
+    function loadAll() {
+      const savedAreas = localStorage.getItem('mlcorp_areas');
+      if (savedAreas) areasConfig = JSON.parse(savedAreas);
+      const savedManuals = localStorage.getItem('mlcorp_manuals');
+      manuals = savedManuals ? JSON.parse(savedManuals) : JSON.parse(JSON.stringify(DEFAULT_MANUALS));
+      rebuildMeta();
+      renderAreasGrid();
+      updateProgressUI();
+      renderContextualSidebar('corporate');
+    }
+
+    function saveAll() {
+      localStorage.setItem('mlcorp_areas', JSON.stringify(areasConfig, null, 2));
+      localStorage.setItem('mlcorp_manuals', JSON.stringify(manuals, null, 2));
+      rebuildMeta();
+      renderAreasGrid();
+      updateProgressUI();
+    }
+
+    function rebuildMeta() {
+      Object.keys(manuals).forEach(k => {
+        if (!(k in completedManuals)) completedManuals[k] = false;
+        if (!(k in quizState)) quizState[k] = {};
+        if (!(k in feedbackSent)) feedbackSent[k] = null;
+      });
+      searchData = [];
+      Object.entries(manuals).forEach(([key, m]) => {
+        searchData.push({
+          key,
+          tag: `${m.area || 'gth'} › ${m.subarea || 'archivo'} › ${m.num}`,
+          title: m.title,
+          desc: m.subtitle || ''
+        });
+        if (m.doRule) {
+          searchData.push({
+            key,
+            tag: `${m.area || 'gth'} › ${m.subarea || 'archivo'} › ${m.num}`,
+            title: 'Regla clave: ' + m.title,
+            desc: m.doRule
+          });
+        }
+      });
+    }
+
+    function renderAreasGrid() {
+      const grid = document.getElementById('areasGrid');
+      if (!grid) return;
+      grid.innerHTML = areasConfig.corporate.map(area => {
+        const enabled = area.enabled;
+        return `
+          <button onclick="${enabled ? `navigateTo('area','${area.key}')` : `notifyComingSoon('${area.name}')`}"
+            class="surface ${enabled ? 'card-active border-[#008B7E]/50' : 'opacity-65 hover:opacity-85'} rounded-2xl p-6 text-left flex flex-col justify-between gap-6 transition">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="w-10 h-10 rounded-xl ${enabled ? 'pill-aqua' : 'subtle text-muted'} flex items-center justify-center">
+                  ${iconSvg(area.icon || 'folder')}
+                </span>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${enabled ? 'pill-aqua' : 'subtle text-muted'}">
+                  ${enabled ? 'Disponible' : 'Coming Soon'}
+                </span>
+              </div>
+              <div>
+                <h2 class="text-base font-bold text-main">${area.name}</h2>
+                <p class="text-xs text-muted mt-1 leading-relaxed">${area.desc}</p>
+              </div>
+            </div>
+            <div class="text-xs font-bold ${enabled ? 'text-aqua' : 'text-muted'} flex items-center justify-between pt-3 border-t border-line">
+              <span>${enabled ? 'Ingresar al área' : 'En levantamiento'}</span>
+              <span>${enabled ? '→' : ''}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    let currentAreaKey = null;
+    let currentSubareaKey = null;
+
+    function navigateTo(view, key = null) {
+      ['viewCorporate', 'viewArea', 'viewSubarea', 'viewManual', 'viewEncuestaGerentes', 'viewEncuestaOperaciones'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      });
+
+      const bc = document.getElementById('breadcrumbBar');
+      if (view === 'corporate') {
+        document.getElementById('viewCorporate').classList.remove('hidden');
+        bc.classList.add('hidden');
+        renderContextualSidebar('corporate');
+      }
+      else if (view === 'area') {
+        const area = areasConfig.corporate.find(a => a.key === key);
+        if (!area) return;
+        currentAreaKey = key;
+        document.getElementById('viewArea').classList.remove('hidden');
+        bc.classList.remove('hidden');
+        bc.innerHTML = `
+          <button onclick="navigateTo('corporate')" class="hover:text-main transition">ML CORP.</button>
+          <span>/</span><span class="text-aqua font-semibold">${area.name}</span>
+        `;
+        document.getElementById('areaTitle').textContent = area.name;
+        document.getElementById('areaDesc').textContent = area.desc;
+        renderSubareasGrid(area);
+        renderContextualSidebar('area', key);
+      }
+      else if (view === 'subarea') {
+        const area = areasConfig.corporate.find(a => a.key === key.area);
+        const sub = area?.subareas?.find(s => s.key === key.subarea);
+        if (!area || !sub) return;
+        currentAreaKey = area.key;
+        currentSubareaKey = sub.key;
+        document.getElementById('viewSubarea').classList.remove('hidden');
+        bc.classList.remove('hidden');
+        bc.innerHTML = `
+          <button onclick="navigateTo('corporate')" class="hover:text-main transition">ML CORP.</button>
+          <span>/</span>
+          <button onclick="navigateTo('area','${area.key}')" class="hover:text-main transition">${area.name}</button>
+          <span>/</span><span class="text-aqua font-semibold">${sub.name}</span>
+        `;
+        document.getElementById('subareaBreadcrumb').textContent = `${area.name} • ${sub.name}`;
+        document.getElementById('subareaTitle').textContent = sub.name;
+        document.getElementById('subareaDesc').textContent = sub.desc;
+        renderSubareaManuals(area.key, sub.key);
+        renderContextualSidebar('subarea', { area: area.key, subarea: sub.key });
+      }
+      else if (view === 'encuestaGerentes') {
+        document.getElementById('viewEncuestaGerentes').classList.remove('hidden');
+        bc.classList.remove('hidden');
+        bc.innerHTML = `
+          <button onclick="navigateTo('corporate')" class="hover:text-main transition">ML CORP.</button>
+          <span>/</span><span class="text-aqua font-semibold">Encuesta Gerentes</span>
+        `;
+        renderContextualSidebar('encuestas');
+        if (!document.querySelector('#gerenteSubareas .subarea-item')) addSubareaGerente();
+      }
+      else if (view === 'encuestaOperaciones') {
+        document.getElementById('viewEncuestaOperaciones').classList.remove('hidden');
+        bc.classList.remove('hidden');
+        bc.innerHTML = `
+          <button onclick="navigateTo('corporate')" class="hover:text-main transition">ML CORP.</button>
+          <span>/</span><span class="text-aqua font-semibold">Encuesta Operaciones</span>
+        `;
+        renderContextualSidebar('encuestas');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderSubareasGrid(area) {
+      const grid = document.getElementById('subareasGrid');
+      grid.innerHTML = area.subareas.map(sub => {
+        const enabled = sub.enabled;
+        const count = Object.values(manuals).filter(m =>
+          (m.area || 'gth') === area.key && (m.subarea || 'archivo') === sub.key
+        ).length;
+        return `
+          <button onclick="${enabled ? `navigateTo('subarea',{area:'${area.key}', subarea:'${sub.key}'})` : `notifyComingSoon('${sub.name}')`}"
+            class="surface ${enabled ? 'card-active border-[#008B7E]/50' : 'opacity-65 hover:opacity-85'} rounded-2xl p-6 text-left flex flex-col justify-between gap-6 transition">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="w-10 h-10 rounded-xl ${enabled ? 'pill-aqua' : 'subtle text-muted'} flex items-center justify-center">
+                  ${iconSvg(sub.icon || 'folder')}
+                </span>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${enabled ? 'pill-aqua' : 'subtle text-muted'}">
+                  ${enabled ? `${count} Manuales` : 'Coming Soon'}
+                </span>
+              </div>
+              <div>
+                <h2 class="text-lg font-bold text-main">${sub.name}</h2>
+                <p class="text-xs text-muted mt-1 leading-relaxed">${sub.desc}</p>
+              </div>
+            </div>
+            <div class="text-xs font-bold ${enabled ? 'text-aqua' : 'text-muted'} flex items-center justify-between pt-3 border-t border-line">
+              <span>${enabled ? 'Ver los manuales' : 'Próximamente'}</span>
+              <span>${enabled ? '→' : ''}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderSubareaManuals(areaKey, subareaKey) {
+      const entries = Object.entries(manuals)
+        .filter(([k, m]) => (m.area || 'gth') === areaKey && (m.subarea || 'archivo') === subareaKey)
+        .sort(([, a], [, b]) => (a.order || 999) - (b.order || 999));
+      document.getElementById('subareaManualCount').textContent = entries.length;
+      document.getElementById('subareaManualGrid').innerHTML = entries.length
+        ? entries.map(([key, m]) => `
+            <button onclick="openManual('${key}')" class="w-full surface row-hover rounded-2xl p-5 sm:p-6 text-left flex items-center justify-between gap-4">
+              <div class="flex items-start sm:items-center gap-4 sm:gap-6">
+                <span class="text-sm font-bold text-aqua">${m.num}</span>
+                <div>
+                  <h2 class="text-base sm:text-lg font-bold text-main">${m.title}</h2>
+                  <p class="text-xs sm:text-sm text-muted mt-0.5">${m.subtitle || ''}</p>
+                </div>
+              </div>
+              <span class="text-sm text-aqua font-semibold shrink-0">→</span>
+            </button>
+          `).join('')
+        : '<div class="text-xs text-muted py-4">Sin manuales en esta subárea.</div>';
+    }
+
+    function renderContextualSidebar(activeView, context = null) {
+      const badge = document.getElementById('sidebarContextBadge');
+      const content = document.getElementById('sidebarDynamicContent');
+
+      if (activeView === 'corporate') {
+        badge.textContent = 'Nivel 1 • Áreas';
+        content.innerHTML = `
+          <div>
+            <div class="px-2 mb-2 text-[10px] font-bold uppercase tracking-wider text-muted">Áreas</div>
+            <nav class="space-y-1 text-xs">
+              ${areasConfig.corporate.map(a => `
+                <button onclick="${a.enabled ? `navigateTo('area','${a.key}'); toggleSidebar(false);` : `notifyComingSoon('${a.name}'); toggleSidebar(false);`}"
+                  class="w-full px-3 py-2 rounded-xl text-left font-medium flex items-center justify-between ${a.enabled ? 'pill-aqua font-bold' : 'text-muted opacity-65'} transition">
+                  <span>${a.name}</span>
+                  <span class="text-[9px]">${a.enabled ? '→' : 'Soon'}</span>
+                </button>
+              `).join('')}
+            </nav>
+          </div>
+          <div class="pt-2 border-t border-line">
+            <div class="px-2 mb-2 text-[10px] font-bold uppercase tracking-wider text-muted">Encuestas</div>
+            <nav class="space-y-1 text-xs">
+              <button onclick="navigateTo('encuestaGerentes'); toggleSidebar(false);" class="w-full px-3 py-2 rounded-xl text-left font-medium flex items-center justify-between text-muted hover:text-main">
+                <span>📋 Gerentes</span><span class="text-[9px]">→</span>
+              </button>
+              <button onclick="navigateTo('encuestaOperaciones'); toggleSidebar(false);" class="w-full px-3 py-2 rounded-xl text-left font-medium flex items-center justify-between text-muted hover:text-main">
+                <span>📝 Operaciones</span><span class="text-[9px]">→</span>
+              </button>
+            </nav>
+          </div>
+        `;
+      }
+      else if (activeView === 'encuestas') {
+        badge.textContent = 'Encuestas';
+        content.innerHTML = `
+          <button onclick="navigateTo('corporate')" class="w-full px-3 py-2 rounded-xl subtle text-left text-xs font-semibold text-aqua flex items-center gap-2 transition">
+            <span>←</span><span>Volver a Áreas</span>
+          </button>
+          <div>
+            <div class="px-2 mb-2 text-[10px] font-bold uppercase tracking-wider text-muted">Encuestas Públicas</div>
+            <nav class="space-y-1 text-xs">
+              <button onclick="navigateTo('encuestaGerentes'); toggleSidebar(false);" class="w-full px-3 py-2 rounded-xl text-left font-medium flex items-center justify-between pill-aqua font-bold">
+                <span>📋 Encuesta Gerentes</span><span class="text-[9px]">→</span>
+              </button>
+              <button onclick="navigateTo('encuestaOperaciones'); toggleSidebar(false);" class="w-full px-3 py-2 rounded-xl text-left font-medium flex items-center justify-between text-muted hover:text-main">
+                <span>📝 Encuesta Operaciones</span><span class="text-[9px]">→</span>
+              </button>
+            </nav>
+          </div>
+        `;
+      }
+      else if (activeView === 'area') {
+        const area = areasConfig.corporate.find(a => a.key === context);
+        badge.textContent = 'Nivel 2 • Subáreas';
+        content.innerHTML = `
+          <button onclick="navigateTo('corporate')" class="w-full px-3 py-2 rounded-xl subtle text-left text-xs font-semibold text-aqua flex items-center gap-2 transition">
+            <span>←</span><span>Volver a Áreas</span>
+          </button>
+          <div>
+            <div class="px-2 mb-2 text-[10px] font-bold uppercase tracking-wider text-muted">${area.name}</div>
+            <nav class="space-y-1 text-xs">
+              ${area.subareas.map(s => `
+                <button onclick="${s.enabled ? `navigateTo('subarea',{area:'${area.key}', subarea:'${s.key}'}); toggleSidebar(false);` : `notifyComingSoon('${s.name}'); toggleSidebar(false);`}"
+                  class="w-full px-3 py-2 rounded-xl text-left font-medium flex items-center justify-between ${s.enabled ? 'pill-aqua font-bold' : 'text-muted opacity-65'} transition">
+                  <span>${s.name}</span>
+                  <span class="text-[9px]">${s.enabled ? '→' : 'Soon'}</span>
+                </button>
+              `).join('')}
+            </nav>
+          </div>
+        `;
+      }
+      else if (activeView === 'subarea' || activeView === 'manual') {
+        const areaKey = activeView === 'manual' ? (manuals[context]?.area || 'gth') : context.area;
+        const subKey = activeView === 'manual' ? (manuals[context]?.subarea || 'archivo') : context.subarea;
+        const area = areasConfig.corporate.find(a => a.key === areaKey);
+        const sub = area?.subareas?.find(s => s.key === subKey);
+        const entries = Object.entries(manuals)
+          .filter(([k, m]) => (m.area || 'gth') === areaKey && (m.subarea || 'archivo') === subKey)
+          .sort(([, a], [, b]) => (a.order || 999) - (b.order || 999));
+        badge.textContent = 'Nivel 3 • Manuales';
+        content.innerHTML = `
+          <button onclick="navigateTo('area','${areaKey}')" class="w-full px-3 py-2 rounded-xl subtle text-left text-xs font-semibold text-aqua flex items-center gap-2 transition">
+            <span>←</span><span>Volver a ${area?.name || 'Área'}</span>
+          </button>
+          <div>
+            <div class="px-2 mb-2 text-[10px] font-bold uppercase tracking-wider text-muted">${sub?.name || 'Manuales'} (${entries.length})</div>
+            <nav class="space-y-1.5 text-xs">
+              ${entries.map(([key, m]) => `
+                <button onclick="openManual('${key}'); toggleSidebar(false);"
+                  class="w-full px-3 py-2.5 rounded-xl text-left flex items-center justify-between gap-2 transition ${
+                    context === key ? 'btn-aqua font-bold' : 'surface text-main font-medium hover:border-[#008B7E]'
+                  }">
+                  <span class="truncate">${m.num}. ${m.title.split(' ').slice(0, 3).join(' ')}</span>
+                  <span>${completedManuals[key] ? '✓' : '→'}</span>
+                </button>
+              `).join('') || '<div class="text-[10px] text-muted px-2">Sin manuales</div>'}
+            </nav>
+          </div>
+        `;
+      }
+    }
+
+    function updateProgressUI() {
+      const total = Object.keys(manuals).length || 1;
+      const done = Object.values(completedManuals).filter(Boolean).length;
+      document.getElementById('progressLabel').textContent = `${done} / ${total}`;
+      document.getElementById('progressBar').style.width = `${(done / total) * 100}%`;
+    }
+
+    let toastTimer;
+    function notifyComingSoon(name) {
+      const toast = document.getElementById('toastNotice');
+      document.getElementById('toastTitle').textContent = `${name} — Coming Soon`;
+      document.getElementById('toastDesc').textContent = 'El administrador puede habilitarla desde el Panel DEV.';
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
+    }
+
+    function toggleSidebar(force) {
+      const sb = document.getElementById('appSidebar');
+      const bd = document.getElementById('sidebarBackdrop');
+      const isOpen = !sb.classList.contains('-translate-x-full');
+      const next = typeof force === 'boolean' ? force : !isOpen;
+      sb.classList.toggle('-translate-x-full', !next);
+      bd.classList.toggle('hidden', !next);
+    }
+
+    function setTheme(mode) {
+      const dark = document.getElementById('btnDark');
+      const light = document.getElementById('btnLight');
+      if (mode === 'light') {
+        document.documentElement.classList.add('light-mode');
+        light.className = 'px-2.5 py-1 rounded-md font-semibold transition btn-aqua';
+        dark.className = 'px-2.5 py-1 rounded-md font-semibold transition text-muted hover:text-main';
+      } else {
+        document.documentElement.classList.remove('light-mode');
+        dark.className = 'px-2.5 py-1 rounded-md font-semibold transition btn-aqua';
+        light.className = 'px-2.5 py-1 rounded-md font-semibold transition text-muted hover:text-main';
+      }
+    }
+    setTheme('dark');
+
+    function toggleFont() {
+      document.documentElement.classList.toggle('large-text');
+      const active = document.documentElement.classList.contains('large-text');
+      document.getElementById('btnFont').classList.toggle('pill-aqua', active);
+    }
+
+    function openSearch() {
+      document.getElementById('searchModal').classList.remove('hidden');
+      const input = document.getElementById('modalInput');
+      input.value = '';
+      filterSearch('');
+      setTimeout(() => input.focus(), 40);
+    }
+    function closeSearch() { document.getElementById('searchModal').classList.add('hidden'); }
+
+    function filterSearch(q) {
+      const term = q.trim().toLowerCase();
+      const list = searchData.filter(i =>
+        !term || i.title.toLowerCase().includes(term) || i.desc.toLowerCase().includes(term)
+      );
+      const box = document.getElementById('modalResults');
+      box.innerHTML = list.length
+        ? list.map(i => `
+            <button onclick="closeSearch(); openManual('${i.key}')" class="w-full p-4 text-left hover:bg-black/5 transition flex items-center justify-between gap-3">
+              <div>
+                <span class="text-[11px] font-bold text-aqua">${i.tag}</span>
+                <div class="text-sm font-semibold text-main">${i.title}</div>
+                <div class="text-xs text-muted mt-0.5">${i.desc}</div>
+              </div>
+              <span class="text-xs text-aqua font-bold">→</span>
+            </button>
+          `).join('')
+        : `<div class="p-6 text-center text-xs text-muted">Sin resultados.</div>`;
+    }
+
+    function quickFilter(q) {
+      const box = document.getElementById('quickResults');
+      const term = q.trim().toLowerCase();
+      if (!term) { box.classList.add('hidden'); return; }
+      const list = searchData.filter(i => i.title.toLowerCase().includes(term) || i.desc.toLowerCase().includes(term));
+      box.classList.remove('hidden');
+      box.innerHTML = list.length
+        ? list.map(i => `
+            <button onclick="openManual('${i.key}')" class="w-full px-4 py-3 text-left hover:bg-black/5 transition flex items-center justify-between gap-3">
+              <div><span class="text-[11px] font-bold text-aqua mr-2">${i.tag}</span><span class="text-xs font-semibold text-main">${i.title}</span></div>
+              <span class="text-xs text-aqua">→</span>
+            </button>
+          `).join('')
+        : `<div class="p-3 text-xs text-muted text-center">Sin coincidencias.</div>`;
+    }
+
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); }
+      if (e.key === 'Escape') { closeSearch(); toggleSidebar(false); closeAreaModal(); }
+    });
+
+    function toggleRubro(id) {
+      const r = rubros.find(x => x.id === id);
+      if (r) { r.ok = !r.ok; renderRubros(); }
+    }
+    function renderRubros() {
+      const grid = document.getElementById('rubrosGrid');
+      const count = document.getElementById('rubrosCount');
+      if (!grid) return;
+      const presentes = rubros.filter(r => r.ok).length;
+      count.textContent = `${presentes} presentes • ${16 - presentes} en espera`;
+      grid.innerHTML = rubros.map(r => `
+        <button onclick="toggleRubro(${r.id})"
+          class="px-3.5 py-2.5 rounded-xl border text-left text-xs flex items-center justify-between gap-2 transition ${
+            r.ok ? 'pill-aqua font-semibold' : 'surface text-muted hover:text-main'
+          }">
+          <span class="truncate">${String(r.id).padStart(2, '0')}. ${r.name}</span>
+          <span class="shrink-0 font-bold">${r.ok ? '✓' : '—'}</span>
+        </button>
+      `).join('');
+    }
+
+    function printFicha() {
+      document.getElementById('printTableBody').innerHTML = rubros.map(r => `
+        <tr>
+          <td class="border border-black p-1.5 text-center font-bold">${r.id}</td>
+          <td class="border border-black p-1.5">${r.name.toUpperCase()}</td>
+          <td class="border border-black p-1.5"></td>
+          <td class="border border-black p-1.5"></td>
+          <td class="border border-black p-1.5"></td>
+        </tr>
+      `).join('');
+      window.print();
+    }
+
+    function answerQuiz(key, qIdx, optIdx, correctIdx) {
+      const fb = document.getElementById(`q-fb-${qIdx}`);
+      const opts = document.querySelectorAll(`.q-opt-${qIdx}`);
+      opts.forEach((btn, i) => {
+        btn.classList.remove('pill-aqua', 'border-rose-500');
+        if (i === optIdx) btn.classList.add(optIdx === correctIdx ? 'pill-aqua' : 'border-rose-500');
+      });
+      quizState[key][qIdx] = (optIdx === correctIdx);
+      fb.innerHTML = optIdx === correctIdx
+        ? `<span class="text-aqua font-semibold">✓ Correcto.</span>`
+        : `<span class="text-rose-500 font-semibold">✕ Revisa la regla clave.</span>`;
+      const okCount = Object.values(quizState[key]).filter(Boolean).length;
+      const totalQ = (manuals[key]?.quiz || []).length;
+      if (totalQ > 0 && okCount === totalQ) {
+        completedManuals[key] = true;
+        updateProgressUI();
+        renderContextualSidebar('manual', key);
+      }
+    }
+
+    function rateManual(key, rating) {
+      feedbackSent[key] = rating;
+      document.querySelectorAll('.rate-btn').forEach(b => {
+        b.classList.toggle('pill-aqua', b.dataset.rate === rating);
+      });
+    }
+
+    async function submitFeedback(key) {
+      const name = (document.getElementById('fbName')?.value || '').trim();
+      const branch = (document.getElementById('fbBranch')?.value || '').trim();
+      const role = (document.getElementById('fbRole')?.value || '').trim();
+      const comment = (document.getElementById('fbComment')?.value || '').trim();
+      const rating = feedbackSent[key] || 'Muy claro';
+      const box = document.getElementById('feedbackConfirm');
+
+      if (!name || !branch || !role) {
+        box.innerHTML = `<span class="text-rose-500 font-semibold">⚠️ Completa Nombre, Sucursal y Puesto.</span>`;
+        return;
+      }
+
+      const payload = {
+        fecha: new Date().toLocaleString('es-NI'),
+        manualKey: key,
+        manualTitle: manuals[key]?.title || key,
+        nombre: name, sucursal: branch, puesto: role,
+        valoracion: rating, comentario: comment
+      };
+
+      try {
+        const res = await fetch('/api/feedback', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('No se pudo guardar');
+        box.innerHTML = `<span class="text-aqua font-semibold">✓ ¡Gracias ${name}! Registrado.</span>`;
+        document.getElementById('fbName').value = '';
+        document.getElementById('fbBranch').value = '';
+        document.getElementById('fbRole').value = '';
+        document.getElementById('fbComment').value = '';
+      } catch (err) {
+        const all = JSON.parse(localStorage.getItem('mlcorp_feedback') || '[]');
+        all.push(payload);
+        localStorage.setItem('mlcorp_feedback', JSON.stringify(all, null, 2));
+        box.innerHTML = `<span class="text-aqua font-semibold">✓ ¡Gracias ${name}! Registrado localmente.</span>`;
+      }
+    }
+
+    function openManual(key) {
+      const m = manuals[key];
+      if (!m) return;
+      ['viewCorporate', 'viewArea', 'viewSubarea', 'viewEncuestaGerentes', 'viewEncuestaOperaciones'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      renderContextualSidebar('manual', key);
+
+      const bc = document.getElementById('breadcrumbBar');
+      bc.classList.remove('hidden');
+      bc.innerHTML = `
+        <button onclick="navigateTo('corporate')" class="hover:text-main transition">ML CORP.</button>
+        <span>/</span>
+        <button onclick="navigateTo('area','${m.area || 'gth'}')" class="hover:text-main transition">${m.area || 'gth'}</button>
+        <span>/</span>
+        <button onclick="navigateTo('subarea',{area:'${m.area || 'gth'}', subarea:'${m.subarea || 'archivo'}'})" class="hover:text-main transition">${m.subarea || 'archivo'}</button>
+        <span>/</span><span class="text-aqua font-semibold">Manual ${m.num}</span>
+      `;
+
+      const view = document.getElementById('viewManual');
+      view.classList.remove('hidden');
+
+      let extraBlock = '';
+      if (m.hasFicha) {
+        extraBlock = `
+          <div id="sec-herramienta" class="space-y-4 scroll-mt-24">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-bold text-main">Ficha de Contenido (16 rubros)</h3>
+                <p id="rubrosCount" class="text-xs text-aqua font-medium mt-0.5"></p>
+              </div>
+              <button onclick="printFicha()" class="px-3.5 py-1.5 rounded-lg btn-aqua text-xs font-bold">Imprimir Ficha</button>
+            </div>
+            <div id="rubrosGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2"></div>
+          </div>
+        `;
+      }
+      if (m.categories && m.categories.length) {
+        extraBlock = `
+          <div id="sec-herramienta" class="space-y-4 scroll-mt-24">
+            <h3 class="text-base font-bold text-main">Categorías de documentos que se anexan</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+              ${m.categories.map(c => `
+                <div class="surface rounded-xl p-4">
+                  <div class="text-xs font-bold text-aqua mb-1">${c.t}</div>
+                  <div class="text-xs text-muted">${c.d}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+      if (m.hasBitacora) {
+        extraBlock = `
+          <div id="sec-herramienta" class="space-y-4 scroll-mt-24">
+            <h3 class="text-base font-bold text-main">Datos obligatorios en Bitácora de Préstamo</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div class="surface rounded-xl p-4"><div class="font-bold text-aqua mb-1">01. Colaborador</div><div class="text-muted">Nombre del expediente</div></div>
+              <div class="surface rounded-xl p-4"><div class="font-bold text-aqua mb-1">02. Solicitante</div><div class="text-muted">Área y firma</div></div>
+              <div class="surface rounded-xl p-4"><div class="font-bold text-aqua mb-1">03. Salida</div><div class="text-muted">Fecha, hora y motivo</div></div>
+              <div class="surface rounded-xl p-4"><div class="font-bold text-aqua mb-1">04. Plazo</div><div class="text-muted">Fecha límite</div></div>
+            </div>
+          </div>
+        `;
+      }
+
+      view.innerHTML = `
+        <div id="sec-resumen" class="space-y-6 scroll-mt-24">
+          <button onclick="navigateTo('subarea',{area:'${m.area || 'gth'}', subarea:'${m.subarea || 'archivo'}'})" class="text-xs font-semibold text-aqua hover:underline">← Volver a ${m.subarea || 'archivo'}</button>
+          <div class="pt-1">
+            <span class="text-xs font-bold uppercase tracking-widest text-aqua">Manual ${m.num} ${m.code ? '• ' + m.code : ''}</span>
+            <h1 class="text-2xl sm:text-3xl font-bold text-main tracking-tight mt-1">${m.title}</h1>
+            <p class="text-sm text-muted mt-2 max-w-2xl">${m.subtitle || ''}</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 border-y border-line py-6">
+            <div><div class="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">Inicio</div><div class="text-sm text-main">${m.start || ''}</div></div>
+            <div><div class="text-[11px] font-semibold uppercase tracking-wider text-aqua mb-1">Responsable</div><div class="text-sm text-main font-bold">${m.owner || ''}</div></div>
+            <div><div class="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">Cierre</div><div class="text-sm text-main">${m.end || ''}</div></div>
+          </div>
+        </div>
+        <div id="sec-flujo" class="space-y-4 scroll-mt-24">
+          <h2 class="text-base font-bold text-main">Flujo Operativo</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+            ${(m.steps || []).map(s => `
+              <div class="surface rounded-2xl p-4 space-y-2">
+                <span class="inline-block text-xs font-bold text-aqua">Paso ${s.n}</span>
+                <div class="text-sm font-bold text-main">${s.t}</div>
+                <p class="text-xs text-muted">${s.d}</p>
+              </div>
+            `).join('')}
+          </div>
+          ${m.decision ? `
+            <div class="surface rounded-2xl p-5 space-y-3">
+              <div class="text-xs font-bold text-aqua">${m.decision.q}</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div class="subtle rounded-xl p-3.5 text-main">${m.decision.yes}</div>
+                <div class="subtle rounded-xl p-3.5 text-muted">${m.decision.no}</div>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+        ${extraBlock}
+        ${(m.related && m.related.length) ? `
+          <div id="sec-relacionados" class="space-y-4 pt-2 scroll-mt-24">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold uppercase tracking-widest text-aqua">Continuar con</span>
+              <span class="text-[10px] text-muted">— este manual hace alusión a:</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${m.related.map(relCodeOrKey => {
+                let relKey = null;
+                if (manuals[relCodeOrKey]) relKey = relCodeOrKey;
+                else {
+                  const found = Object.entries(manuals).find(([k, x]) => x.code === relCodeOrKey);
+                  if (found) relKey = found[0];
+                }
+                if (!relKey) return '';
+                const r = manuals[relKey];
+                return `
+                  <button onclick="openManual('${relKey}')"
+                    class="surface card-active rounded-2xl p-4 text-left flex items-center justify-between gap-3 group">
+                    <div class="min-w-0">
+                      <div class="text-[10px] font-bold text-aqua">Manual ${r.num}</div>
+                      <div class="text-sm font-bold text-main truncate">${r.title}</div>
+                      <div class="text-[11px] text-muted mt-0.5 truncate">${r.subtitle || ''}</div>
+                    </div>
+                    <span class="text-aqua font-bold text-sm shrink-0">→</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : ''}
+        <div id="sec-reglas" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 scroll-mt-24">
+          <div class="surface rounded-2xl p-5 border-l-2" style="border-left-color: var(--aqua);">
+            <div class="text-xs font-bold text-aqua uppercase mb-1.5">✓ Regla clave</div>
+            <p class="text-sm text-main">${m.doRule || ''}</p>
+          </div>
+          <div class="surface rounded-2xl p-5 border-l-2 border-rose-500">
+            <div class="text-xs font-bold text-rose-500 uppercase mb-1.5">✕ Evitar</div>
+            <p class="text-sm text-muted">${m.dontRule || ''}</p>
+          </div>
+        </div>
+        <div id="sec-encuesta" class="space-y-6 pt-4 border-t border-line scroll-mt-24">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-aqua">Verificación y Mejora Continua</span>
+            <h3 class="text-lg font-bold text-main mt-1">Mini-Quiz y Encuesta de Claridad</h3>
+          </div>
+          <div class="space-y-3">
+            ${(m.quiz || []).map((item, qIdx) => `
+              <div class="surface rounded-2xl p-4 space-y-2.5">
+                <div class="text-xs sm:text-sm font-bold text-main">${item.q}</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  ${item.options.map((opt, oIdx) => `
+                    <button onclick="answerQuiz('${key}', ${qIdx}, ${oIdx}, ${item.correct})"
+                      class="q-opt-${qIdx} px-3.5 py-2.5 rounded-xl subtle border border-line text-left text-xs font-medium text-main hover:border-[#008B7E] transition">
+                      ${opt}
+                    </button>
+                  `).join('')}
+                </div>
+                <div id="q-fb-${qIdx}" class="text-xs min-h-[1rem]"></div>
+              </div>
+            `).join('') || '<div class="text-xs text-muted">Sin quiz.</div>'}
+          </div>
+          <div class="surface rounded-2xl p-5 space-y-4">
+            <div class="text-xs sm:text-sm font-bold text-main">¿Qué tan claro te resultó este manual?</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div><label class="text-[10px] font-bold text-muted uppercase">Nombre completo</label>
+                <input id="fbName" type="text" placeholder="Ej. Patricia Traña" class="w-full mt-1 px-3 py-2 rounded-xl subtle border border-line text-xs text-main focus:outline-none" /></div>
+              <div><label class="text-[10px] font-bold text-muted uppercase">Sucursal</label>
+                <input id="fbBranch" type="text" placeholder="Ej. Casa Matriz" class="w-full mt-1 px-3 py-2 rounded-xl subtle border border-line text-xs text-main focus:outline-none" /></div>
+              <div><label class="text-[10px] font-bold text-muted uppercase">Puesto</label>
+                <input id="fbRole" type="text" placeholder="Ej. Analista de Archivo" class="w-full mt-1 px-3 py-2 rounded-xl subtle border border-line text-xs text-main focus:outline-none" /></div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="rateManual('${key}', 'Muy claro')" data-rate="Muy claro" class="rate-btn px-3.5 py-2 rounded-xl subtle border border-line text-xs font-semibold text-main hover:border-[#008B7E] transition">😄 Muy claro</button>
+              <button onclick="rateManual('${key}', 'Claro')" data-rate="Claro" class="rate-btn px-3.5 py-2 rounded-xl subtle border border-line text-xs font-semibold text-main hover:border-[#008B7E] transition">🙂 Claro</button>
+              <button onclick="rateManual('${key}', 'Puede mejorar')" data-rate="Puede mejorar" class="rate-btn px-3.5 py-2 rounded-xl subtle border border-line text-xs font-semibold text-main hover:border-[#008B7E] transition">💡 Puede mejorar</button>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="fbComment" type="text" placeholder="¿Alguna sugerencia? (Opcional)" class="flex-1 px-3.5 py-2 rounded-xl subtle border border-line text-xs text-main focus:outline-none" />
+              <button onclick="submitFeedback('${key}')" class="px-4 py-2 rounded-xl btn-aqua text-xs font-bold shrink-0">Enviar opinión</button>
+            </div>
+            <div id="feedbackConfirm" class="text-xs"></div>
+          </div>
+        </div>
+      `;
+
+      if (m.hasFicha) renderRubros();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ============ IA ============
+    let aiHistory = JSON.parse(localStorage.getItem('aiHistory') || '[]');
+    function toggleAI() {
+      const panel = document.getElementById('aiPanel');
+      panel.classList.toggle('hidden');
+      if (!panel.classList.contains('hidden') && aiHistory.length === 0) {
+        appendAI('bot', '👋 Hola. Soy el asistente de ML CORP. Pregúntame sobre cualquier manual activo.');
+      }
+    }
+    function clearAIChat() {
+      aiHistory = [];
+      document.getElementById('aiMessages').innerHTML = '';
+      localStorage.removeItem('aiHistory');
+    }
+    function appendAI(role, text) {
+      const box = document.getElementById('aiMessages');
+      const cls = role === 'user'
+        ? 'ml-auto pill-aqua px-3 py-2 rounded-xl max-w-[85%] font-medium'
+        : 'surface px-3 py-2 rounded-xl max-w-[90%] leading-relaxed';
+      box.insertAdjacentHTML('beforeend', `<div class="${cls}">${text}</div>`);
+      box.scrollTop = box.scrollHeight;
+      return box.lastElementChild;
+    }
+    function quickAsk(q) {
+      document.getElementById('aiInput').value = q;
+      sendAI();
+    }
+    function formatAI(text) {
+      return text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.+?)\*/g, '<em>$1</em>')
+        .replace(/\n/g, '<br>');
+    }
+
+    function buildAIContext() {
+      const count = Object.keys(manuals).length;
+      const manualsCtx = Object.entries(manuals).map(([k, m]) => {
+        const relText = (m.related && m.related.length)
+          ? m.related.map(rk => {
+              if (manuals[rk]) return manuals[rk].title;
+              const f = Object.values(manuals).find(x => x.code === rk);
+              return f ? f.title : rk;
+            }).join(', ')
+          : 'Ninguno';
+        return `
+MANUAL ${m.num}${m.code ? ' ['+m.code+']' : ''} — ${m.title} [clave: ${k}]
+  Área: ${m.area || 'gth'}/${m.subarea || 'archivo'}
+  Inicio: ${m.start || ''}
+  Responsable: ${m.owner || ''}
+  Cierre: ${m.end || ''}
+  Pasos: ${(m.steps || []).map(s => `${s.n}) ${s.t}: ${s.d}`).join(' | ')}
+  Decisión: ${m.decision ? `"${m.decision.q}" → SÍ: ${m.decision.yes} | NO: ${m.decision.no}` : 'N/A'}
+  Regla clave: ${m.doRule || ''}
+  Evitar: ${m.dontRule || ''}
+  Relacionados: ${relText}
+        `;
+      }).join('\n');
+
+      const activeAreas = areasConfig.corporate.filter(a => a.enabled).map(a => a.name).join(', ');
+      return `Eres el Asistente oficial de ML CORP. Guía a los colaboradores usando SOLO los manuales listados.
+Hay ${count} manuales cargados. Áreas activas: ${activeAreas}.
+
+=== MANUALES ===
+${manualsCtx}
+
+Reglas:
+- Español, breve (4-5 frases).
+- Cita "Según Manual 0X, paso Y".
+- Si un manual tiene "Relacionados", sugiere abrirlos al terminar.
+- Si preguntan por área/subárea no habilitada, indica que está en levantamiento.
+- No inventes pasos.`;
+    }
+
+    async function callAI(userMessage) {
+      const { apiKey, groqModel } = AI_CONFIG;
+      const url = 'https://api.groq.com/openai/v1/chat/completions';
+      const messages = [
+        { role: 'system', content: buildAIContext() },
+        ...aiHistory,
+        { role: 'user', content: userMessage }
+      ];
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 25000);
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+          signal: controller.signal,
+          body: JSON.stringify({ model: groqModel, messages, temperature: 0.2, max_tokens: 1024 })
+        });
+        if (!res.ok) {
+          const errText = await res.text();
+          if (res.status === 429) throw new Error('Límite alcanzado. Espera unos segundos.');
+          throw new Error(`Groq ${res.status}: ${errText.slice(0, 160)}`);
+        }
+        const data = await res.json();
+        const text = data.choices?.[0]?.message?.content;
+        if (!text) throw new Error('Respuesta vacía.');
+        return text;
+      } catch (e) {
+        if (e.name === 'AbortError') throw new Error('La IA tardó demasiado.');
+        throw e;
+      } finally { clearTimeout(timeout); }
+    }
+
+    async function sendAI() {
+      const input = document.getElementById('aiInput');
+      const q = input.value.trim();
+      if (!q || document.getElementById('aiThinking')) return;
+      input.value = '';
+      appendAI('user', q);
+      aiHistory.push({ role: 'user', content: q });
+      const thinking = appendAI('bot', '⏳ Pensando...');
+      thinking.id = 'aiThinking';
+      try {
+        const reply = await callAI(q);
+        thinking.remove();
+        appendAI('bot', formatAI(reply));
+        aiHistory.push({ role: 'assistant', content: reply });
+        localStorage.setItem('aiHistory', JSON.stringify(aiHistory.slice(-20)));
+      } catch (err) {
+        thinking.remove();
+        appendAI('bot', `⚠️ ${err.message}`);
+      }
+    }
+
+    // ============ PANEL DEV ============
+    const DEV_USER = 'ADMIN', DEV_PASS = '1234';
+    let devUnlocked = false;
+
+    function toggleDevPanel() {
+      const panel = document.getElementById('devPanel');
+      if (!panel.classList.contains('hidden')) { panel.classList.add('hidden'); return; }
+      if (!devUnlocked) {
+        const user = prompt('👤 Usuario DEV:');
+        if (user === null) return;
+        const pass = prompt('🔒 Contraseña DEV:');
+        if (pass === null) return;
+        if (user.trim() === DEV_USER && pass.trim() === DEV_PASS) devUnlocked = true;
+        else { alert('❌ Credenciales incorrectas'); return; }
+      }
+      panel.classList.remove('hidden');
+      populateDevSelects();
+      devTab('manual');
+    }
+
+    function devTab(tab) {
+      ['manual','areas','list','import','opiniones'].forEach(t => {
+        const cap = t.charAt(0).toUpperCase() + t.slice(1);
+        const el = document.getElementById('devTab' + cap);
+        const btn = document.getElementById('tabBtn' + cap);
+        if (el) el.classList.add('hidden');
+        if (btn) btn.className = 'dev-tab px-3 py-2 text-xs font-bold text-muted';
+      });
+      const cap = tab.charAt(0).toUpperCase() + tab.slice(1);
+      document.getElementById('devTab' + cap).classList.remove('hidden');
+      document.getElementById('tabBtn' + cap).className = 'dev-tab px-3 py-2 text-xs font-bold text-aqua border-b-2 border-[#008B7E]';
+      if (tab === 'list') renderDevList();
+      if (tab === 'areas') renderDevAreas();
+      if (tab === 'opiniones') loadOpiniones();
+    }
+
+    function populateDevSelects() {
+      const areaSel = document.getElementById('devArea');
+      const subSel = document.getElementById('devSubarea');
+      areaSel.innerHTML = areasConfig.corporate.map(a => `<option value="${a.key}">${a.name}</option>`).join('');
+      const updateSubs = () => {
+        const area = areasConfig.corporate.find(a => a.key === areaSel.value);
+        subSel.innerHTML = (area?.subareas || []).map(s => `<option value="${s.key}">${s.name}</option>`).join('');
+      };
+      areaSel.onchange = updateSubs;
+      updateSubs();
+      populateRelatedCheckboxes();
+    }
+
+    function populateRelatedCheckboxes(selectedKeys = []) {
+      const box = document.getElementById('devRelatedBox');
+      if (!box) return;
+      const currentKey = document.getElementById('devKey').value.trim().toLowerCase().replace(/\s+/g,'_');
+      const entries = Object.entries(manuals).filter(([k]) => k !== currentKey);
+      box.innerHTML = entries.length
+        ? entries.map(([k, m]) => `
+            <label class="flex items-center gap-2 px-3 py-1.5 rounded-xl subtle border border-line text-xs cursor-pointer">
+              <input type="checkbox" value="${m.code || k}" ${selectedKeys.includes(m.code || k) ? 'checked' : ''}
+                class="w-3.5 h-3.5 accent-[#00E5D1]" />
+              <span class="text-main font-semibold">${m.num}. ${m.title}${m.code ? ' ('+m.code+')' : ''}</span>
+            </label>
+          `).join('')
+        : '<span class="text-[11px] text-muted">Aún no hay otros manuales.</span>';
+    }
+
+    function devClearForm() {
+      ['devKey','devCode','devNum','devOrder','devTitle','devSubtitle','devStart','devOwner','devEnd','devSteps','devDecQ','devDecYes','devDecNo','devDo','devDont','devQuiz'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      document.getElementById('devMsg').textContent = '';
+      populateRelatedCheckboxes([]);
+    }
+
+    function devSave() {
+      const key = document.getElementById('devKey').value.trim().toLowerCase().replace(/\s+/g,'_');
+      const title = document.getElementById('devTitle').value.trim();
+      if (!key || !title) { document.getElementById('devMsg').textContent = '⚠️ Key y Título obligatorios'; return; }
+
+      const steps = document.getElementById('devSteps').value.split('\n').filter(l => l.trim()).map((line, i) => {
+        const p = line.split('|');
+        return { n: String(i+1), t: (p[0]||'').trim(), d: (p[1]||'').trim() };
+      });
+      const quiz = document.getElementById('devQuiz').value.split('\n').filter(l => l.trim()).map(line => {
+        const p = line.split('|').map(s => s.trim());
+        return { q: p[0]||'', options: [p[1]||'', p[2]||''], correct: parseInt(p[3])||0 };
+      });
+
+      const manual = {
+        num: document.getElementById('devNum').value.trim() || String(Object.keys(manuals).length+1).padStart(2,'0'),
+        code: document.getElementById('devCode').value.trim() || key.toUpperCase(),
+        order: parseInt(document.getElementById('devOrder').value) || 999,
+        title,
+        subtitle: document.getElementById('devSubtitle').value.trim(),
+        start: document.getElementById('devStart').value.trim(),
+        owner: document.getElementById('devOwner').value.trim(),
+        end: document.getElementById('devEnd').value.trim(),
+        area: document.getElementById('devArea').value || 'gth',
+        subarea: document.getElementById('devSubarea').value || 'archivo',
+        steps,
+        doRule: document.getElementById('devDo').value.trim(),
+        dontRule: document.getElementById('devDont').value.trim(),
+        quiz
+      };
+      const decQ = document.getElementById('devDecQ').value.trim();
+      if (decQ) manual.decision = { q: decQ, yes: document.getElementById('devDecYes').value.trim(), no: document.getElementById('devDecNo').value.trim() };
+
+      const relatedSelected = Array.from(
+        document.querySelectorAll('#devRelatedBox input[type="checkbox"]:checked')
+      ).map(cb => cb.value);
+      if (relatedSelected.length) manual.related = relatedSelected;
+
+      manuals[key] = manual;
+      saveAll();
+      document.getElementById('devMsg').textContent = `✓ Guardado en ${manual.area}/${manual.subarea}`;
+      setTimeout(() => devClearForm(), 1500);
+    }
+
+    function renderDevList() {
+      const box = document.getElementById('devList');
+      const entries = Object.entries(manuals);
+      box.innerHTML = entries.length ? entries.map(([k, m]) => `
+        <div class="surface rounded-xl p-3 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-[10px] font-bold text-aqua">${m.num}${m.code ? ' • '+m.code : ''} • ${m.area}/${m.subarea}</div>
+            <div class="text-sm font-bold text-main truncate">${m.title}</div>
+          </div>
+          <div class="flex gap-1 shrink-0">
+            <button onclick="devEdit('${k}')" class="px-2 py-1 rounded-lg subtle text-[10px] text-main">Editar</button>
+            <button onclick="devDelete('${k}')" class="px-2 py-1 rounded-lg subtle text-[10px] text-rose-500">Borrar</button>
+          </div>
+        </div>
+      `).join('') : '<div class="text-xs text-muted text-center py-6">Sin manuales.</div>';
+    }
+
+    function devEdit(key) {
+      const m = manuals[key]; if (!m) return;
+      populateDevSelects();
+      document.getElementById('devKey').value = key;
+      document.getElementById('devCode').value = m.code || '';
+      document.getElementById('devNum').value = m.num || '';
+      document.getElementById('devOrder').value = m.order || '';
+      document.getElementById('devTitle').value = m.title || '';
+      document.getElementById('devSubtitle').value = m.subtitle || '';
+      document.getElementById('devStart').value = m.start || '';
+      document.getElementById('devOwner').value = m.owner || '';
+      document.getElementById('devEnd').value = m.end || '';
+      document.getElementById('devArea').value = m.area || 'gth';
+      document.getElementById('devArea').dispatchEvent(new Event('change'));
+      document.getElementById('devSubarea').value = m.subarea || 'archivo';
+      document.getElementById('devSteps').value = (m.steps||[]).map(s => `${s.t} | ${s.d}`).join('\n');
+      document.getElementById('devDo').value = m.doRule || '';
+      document.getElementById('devDont').value = m.dontRule || '';
+      document.getElementById('devDecQ').value = m.decision?.q || '';
+      document.getElementById('devDecYes').value = m.decision?.yes || '';
+      document.getElementById('devDecNo').value = m.decision?.no || '';
+      document.getElementById('devQuiz').value = (m.quiz||[]).map(q => `${q.q} | ${q.options[0]} | ${q.options[1]} | ${q.correct}`).join('\n');
+      populateRelatedCheckboxes(m.related || []);
+      devTab('manual');
+    }
+
+    function devDelete(key) {
+      if (!confirm(`¿Borrar "${key}"?`)) return;
+      delete manuals[key];
+      saveAll();
+      renderDevList();
+    }
+
+    // ============ GESTOR DE ÁREAS ============
+    function renderDevAreas() {
+      const box = document.getElementById('devAreasContainer');
+      box.innerHTML = areasConfig.corporate.map((area, aIdx) => `
+        <div class="surface rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-3 flex-wrap">
+            <div class="flex items-center gap-3">
+              <span class="w-9 h-9 rounded-xl pill-aqua flex items-center justify-center">${iconSvg(area.icon || 'folder', 'w-4 h-4')}</span>
+              <div>
+                <div class="text-sm font-bold text-main">${area.name}</div>
+                <div class="text-[11px] text-muted">${area.desc}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="flex items-center gap-2 text-xs font-bold cursor-pointer">
+                <input type="checkbox" ${area.enabled ? 'checked' : ''}
+                  onchange="toggleAreaEnabled(${aIdx}, this.checked)"
+                  class="w-4 h-4 accent-[#00E5D1]" />
+                <span class="${area.enabled ? 'text-aqua' : 'text-muted'}">${area.enabled ? 'Activa' : 'Soon'}</span>
+              </label>
+              <button onclick="openAreaModal(${aIdx})" class="px-2 py-1 rounded-lg subtle text-[10px] text-main">Editar</button>
+              <button onclick="deleteArea(${aIdx})" class="px-2 py-1 rounded-lg subtle text-[10px] text-rose-500">Borrar</button>
+              <button onclick="openAreaModal(${aIdx}, 'new-sub')" class="px-2 py-1 rounded-lg btn-aqua text-[10px] font-bold">➕ Subárea</button>
+            </div>
+          </div>
+          <div class="pl-3 border-l-2 border-line space-y-2">
+            ${(area.subareas || []).map((sub, sIdx) => `
+              <div class="flex items-center justify-between gap-2 text-xs flex-wrap">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-6 h-6 rounded-lg subtle flex items-center justify-center text-aqua">${iconSvg(sub.icon || 'folder', 'w-3 h-3')}</span>
+                  <div class="min-w-0">
+                    <div class="font-semibold text-main truncate">${sub.name}</div>
+                    <div class="text-muted truncate">${sub.desc}</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <label class="flex items-center gap-1.5 cursor-pointer">
+                    <input type="checkbox" ${sub.enabled ? 'checked' : ''}
+                      onchange="toggleSubareaEnabled(${aIdx}, ${sIdx}, this.checked)"
+                      class="w-3.5 h-3.5 accent-[#00E5D1]" />
+                    <span class="${sub.enabled ? 'text-aqua font-bold' : 'text-muted'}">${sub.enabled ? 'Activa' : 'Soon'}</span>
+                  </label>
+                  <button onclick="openAreaModal(${aIdx}, ${sIdx})" class="px-2 py-1 rounded-lg subtle text-[10px] text-main">Editar</button>
+                  <button onclick="deleteSubarea(${aIdx}, ${sIdx})" class="px-2 py-1 rounded-lg subtle text-[10px] text-rose-500">Borrar</button>
+                </div>
+              </div>
+            `).join('') || '<div class="text-[11px] text-muted">Sin subáreas.</div>'}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function toggleAreaEnabled(aIdx, checked) {
+      areasConfig.corporate[aIdx].enabled = checked;
+      saveAll();
+      renderDevAreas();
+    }
+    function toggleSubareaEnabled(aIdx, sIdx, checked) {
+      areasConfig.corporate[aIdx].subareas[sIdx].enabled = checked;
+      if (checked) areasConfig.corporate[aIdx].enabled = true;
+      saveAll();
+      renderDevAreas();
+    }
+    function deleteArea(aIdx) {
+      const area = areasConfig.corporate[aIdx];
+      if (!confirm(`¿Borrar el área "${area.name}" y todas sus subáreas?`)) return;
+      areasConfig.corporate.splice(aIdx, 1);
+      saveAll();
+      renderDevAreas();
+    }
+    function deleteSubarea(aIdx, sIdx) {
+      const sub = areasConfig.corporate[aIdx].subareas[sIdx];
+      if (!confirm(`¿Borrar la subárea "${sub.name}"?`)) return;
+      areasConfig.corporate[aIdx].subareas.splice(sIdx, 1);
+      saveAll();
+      renderDevAreas();
+    }
+
+    function fillIconSelect(selected) {
+      const sel = document.getElementById('amIcon');
+      sel.innerHTML = Object.keys(ICONS).map(k =>
+        `<option value="${k}" ${k === selected ? 'selected' : ''}>${k}</option>`
+      ).join('');
+    }
+
+    function updateAreaPreview() {
+      const name = document.getElementById('amName').value || 'Nombre';
+      const desc = document.getElementById('amDesc').value || 'Descripción';
+      const icon = document.getElementById('amIcon').value || 'folder';
+      document.getElementById('amPreviewName').textContent = name;
+      document.getElementById('amPreviewDesc').textContent = desc;
+      document.getElementById('amPreviewIcon').innerHTML = iconSvg(icon, 'w-5 h-5');
+    }
+
+    function openAreaModal(aIdx = null, sIdx = null) {
+      const modal = document.getElementById('areaModal');
+      const title = document.getElementById('areaModalTitle');
+      document.getElementById('amParent').value = aIdx === null ? '' : aIdx;
+      document.getElementById('amEditIdx').value = sIdx === null ? '' : sIdx;
+
+      if (sIdx === 'new-sub') {
+        title.textContent = 'Nueva Subárea';
+        document.getElementById('amKey').value = '';
+        document.getElementById('amName').value = '';
+        document.getElementById('amDesc').value = '';
+        document.getElementById('amEnabled').checked = true;
+        fillIconSelect('folder');
+      } else if (aIdx === null) {
+        title.textContent = 'Nueva Área';
+        document.getElementById('amKey').value = '';
+        document.getElementById('amName').value = '';
+        document.getElementById('amDesc').value = '';
+        document.getElementById('amEnabled').checked = true;
+        fillIconSelect('folder');
+      } else if (sIdx === null) {
+        const area = areasConfig.corporate[aIdx];
+        title.textContent = 'Editar Área';
+        document.getElementById('amKey').value = area.key;
+        document.getElementById('amName').value = area.name;
+        document.getElementById('amDesc').value = area.desc;
+        document.getElementById('amEnabled').checked = area.enabled;
+        fillIconSelect(area.icon || 'folder');
+      } else {
+        const sub = areasConfig.corporate[aIdx].subareas[sIdx];
+        title.textContent = 'Editar Subárea';
+        document.getElementById('amKey').value = sub.key;
+        document.getElementById('amName').value = sub.name;
+        document.getElementById('amDesc').value = sub.desc;
+        document.getElementById('amEnabled').checked = sub.enabled;
+        fillIconSelect(sub.icon || 'folder');
+      }
+
+      ['amName','amDesc'].forEach(id => document.getElementById(id).oninput = updateAreaPreview);
+      document.getElementById('amIcon').onchange = updateAreaPreview;
+      updateAreaPreview();
+      modal.classList.remove('hidden');
+    }
+    function closeAreaModal() { document.getElementById('areaModal').classList.add('hidden'); }
+
+    function saveAreaModal() {
+      const aIdxRaw = document.getElementById('amParent').value;
+      const sIdxRaw = document.getElementById('amEditIdx').value;
+      const aIdx = aIdxRaw === '' ? null : parseInt(aIdxRaw);
+      const sIdx = (sIdxRaw === '' || sIdxRaw === 'new-sub') ? null : parseInt(sIdxRaw);
+      const isNewSub = sIdxRaw === 'new-sub';
+
+      const key = document.getElementById('amKey').value.trim().toLowerCase().replace(/\s+/g,'_');
+      const name = document.getElementById('amName').value.trim();
+      const desc = document.getElementById('amDesc').value.trim();
+      const icon = document.getElementById('amIcon').value || 'folder';
+      const enabled = document.getElementById('amEnabled').checked;
+
+      if (!key || !name) { alert('Key y Nombre son obligatorios'); return; }
+      const item = { key, name, desc, icon, enabled };
+
+      if (aIdx === null) {
+        areasConfig.corporate.push({ ...item, subareas: [] });
+      } else if (isNewSub) {
+        areasConfig.corporate[aIdx].subareas = areasConfig.corporate[aIdx].subareas || [];
+        areasConfig.corporate[aIdx].subareas.push(item);
+      } else if (sIdx === null) {
+        const area = areasConfig.corporate[aIdx];
+        area.key = key; area.name = name; area.desc = desc; area.icon = icon; area.enabled = enabled;
+      } else {
+        const sub = areasConfig.corporate[aIdx].subareas[sIdx];
+        sub.key = key; sub.name = name; sub.desc = desc; sub.icon = icon; sub.enabled = enabled;
+      }
+
+      saveAll();
+      closeAreaModal();
+      renderDevAreas();
+    }
+
+    // ============ BOT DE IMPORTACIÓN ============
+    function botLog(msg) {
+      const box = document.getElementById('botLog');
+      box.insertAdjacentHTML('beforeend', `<div>${msg}</div>`);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function ensureSubareaBot(areaKey, subareaKey, name = null) {
+      let area = areasConfig.corporate.find(a => a.key === areaKey);
+      if (!area) {
+        area = { key: areaKey, name: areaKey, desc: 'Creada por bot', icon: 'folder', enabled: true, subareas: [] };
+        areasConfig.corporate.push(area);
+        botLog(`ℹ️ Área creada: ${areaKey}`);
+      }
+      let sub = (area.subareas || []).find(s => s.key === subareaKey);
+      if (!sub) {
+        sub = { key: subareaKey, name: name || subareaKey, desc: 'Subárea creada por bot', icon: 'folder', enabled: true };
+        area.subareas = area.subareas || [];
+        area.subareas.push(sub);
+        botLog(`ℹ️ Subárea creada: ${areaKey}/${subareaKey}`);
+      }
+      return { area, sub };
+    }
+
+    function runBot() {
+      const log = document.getElementById('botLog');
+      log.innerHTML = '';
+      const msg = document.getElementById('botMsg');
+      msg.textContent = '';
+      const raw = document.getElementById('botInput').value.trim();
+      if (!raw) { msg.textContent = '⚠️ Pega un JSON primero'; return; }
+      let data;
+      try { data = JSON.parse(raw); } catch (err) { msg.textContent = '❌ JSON inválido: ' + err.message; return; }
+
+      const areasNuevas = Array.isArray(data.areasNuevas) ? data.areasNuevas : [];
+      const manualesIn = Array.isArray(data) ? data : (Array.isArray(data.manuales) ? data.manuales : []);
+      if (!manualesIn.length && !areasNuevas.length) { msg.textContent = '⚠️ JSON sin manuales ni áreas'; return; }
+
+      let added = 0, skipped = 0;
+      botLog(`🤖 Inicio: ${areasNuevas.length} áreas nuevas, ${manualesIn.length} manuales`);
+
+      areasNuevas.forEach(a => {
+        if (areasConfig.corporate.find(x => x.key === a.key)) { botLog(`⚠️ Área ya existe: ${a.key}`); return; }
+        areasConfig.corporate.push({
+          key: a.key, name: a.name || a.key, desc: a.desc || '',
+          icon: a.icon || 'folder', enabled: a.enabled !== false, subareas: a.subareas || []
+        });
+        botLog(`✅ Área creada: ${a.name} (${a.key})`);
+      });
+
+      manualesIn.forEach(m => {
+        if (!m.code || !m.area || !m.subarea || !m.title) { botLog(`❌ Incompleto: ${m.title || m.code}`); skipped++; return; }
+        const dup = Object.values(manuals).find(x => x.code && x.code === m.code);
+        if (dup) { botLog(`⚠️ Duplicado ${m.code}`); skipped++; return; }
+        const key = m.code.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+        const { area, sub } = ensureSubareaBot(m.area, m.subarea, m.subareaName);
+        manuals[key] = {
+          num: m.num || String(Object.keys(manuals).length + 1).padStart(2, '0'),
+          code: m.code, order: m.order || 999, title: m.title, subtitle: m.subtitle || '',
+          start: m.start || '', owner: m.owner || '', end: m.end || '',
+          area: m.area, subarea: m.subarea, related: m.related || [], steps: m.steps || [],
+          decision: m.decision || null, doRule: m.doRule || '', dontRule: m.dontRule || '',
+          hasFicha: !!m.hasFicha, hasBitacora: !!m.hasBitacora, categories: m.categories || [], quiz: m.quiz || []
+        };
+        if (!sub.enabled) sub.enabled = true;
+        if (!area.enabled) area.enabled = true;
+        added++;
+        botLog(`✅ Manual agregado: ${m.code} — ${m.title}`);
+      });
+
+      saveAll();
+      msg.textContent = `✓ Bot terminó: ${added} agregados, ${skipped} omitidos.`;
+    }
+
+    function clearAllLocal() {
+      if (!confirm('¿Borrar TODOS los datos locales?')) return;
+      localStorage.removeItem('mlcorp_areas');
+      localStorage.removeItem('mlcorp_manuals');
+      localStorage.removeItem('mlcorp_feedback');
+      location.reload();
+    }
+
+    function devExport() {
+      const backup = { areas: areasConfig, manuals };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'mlcorp-backup.json'; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // ============ OPINIONES PDF ============
+    let opinionesCache = [];
+    async function loadOpiniones() {
+      const box = document.getElementById('opinionesList');
+      if (!box) return;
+      box.innerHTML = '<div class="text-muted text-center py-6">Cargando...</div>';
+      let data = [];
+      try {
+        const res = await fetch('/api/feedback', { cache: 'no-store' });
+        if (res.ok) data = await res.json();
+      } catch {}
+      if (!Array.isArray(data) || !data.length) {
+        try { data = JSON.parse(localStorage.getItem('mlcorp_feedback') || '[]'); } catch { data = []; }
+      }
+      opinionesCache = data;
+      if (!data.length) {
+        box.innerHTML = '<div class="surface rounded-xl p-6 text-center text-muted">Aún no hay opiniones enviadas.</div>';
+        return;
+      }
+      box.innerHTML = data.slice().reverse().map(o => `
+        <div class="surface rounded-xl p-3 space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-bold text-main">${o.nombre || 'Anónimo'} <span class="text-muted font-normal">· ${o.sucursal || '—'} · ${o.puesto || '—'}</span></div>
+            <span class="pill-aqua px-2 py-0.5 rounded-lg text-[10px] font-bold">${o.valoracion || '—'}</span>
+          </div>
+          <div class="text-[11px] text-aqua font-semibold">${o.manualTitle || o.manualKey || 'Manual'}</div>
+          ${o.comentario ? `<div class="text-muted">💬 ${o.comentario}</div>` : ''}
+          <div class="text-[10px] text-muted">${o.fecha || ''}</div>
+        </div>
+      `).join('');
+    }
+
+    async function downloadOpinionesPDF() {
+      if (!opinionesCache.length) await loadOpiniones();
+      if (!opinionesCache.length) { alert('No hay opiniones para exportar.'); return; }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+      doc.setFontSize(16);
+      doc.setTextColor(0, 120, 110);
+      doc.text('ML CORP. — Opiniones de Manuales', 14, 16);
+      doc.setFontSize(9);
+      doc.setTextColor(80, 80, 80);
+      doc.text(`Generado: ${new Date().toLocaleString('es-NI')}`, 14, 22);
+      const rows = opinionesCache.map((o, i) => [
+        i + 1, o.fecha || '', o.nombre || 'Anónimo', o.sucursal || '—',
+        o.puesto || '—', o.manualTitle || o.manualKey || '—', o.valoracion || '—', o.comentario || '—'
+      ]);
+      doc.autoTable({
+        startY: 28,
+        head: [['#', 'Fecha', 'Nombre', 'Sucursal', 'Puesto', 'Manual', 'Valoración', 'Comentario']],
+        body: rows,
+        styles: { fontSize: 7, cellPadding: 1.5, valign: 'middle' },
+        headStyles: { fillColor: [0, 168, 154], textColor: 255, fontStyle: 'bold' },
+        alternateRowStyles: { fillColor: [245, 247, 250] },
+        columnStyles: { 0:{cellWidth:8}, 1:{cellWidth:28}, 2:{cellWidth:32}, 3:{cellWidth:26}, 4:{cellWidth:30}, 5:{cellWidth:50}, 6:{cellWidth:24}, 7:{cellWidth:'auto'} },
+        margin: { left: 14, right: 14 }
+      });
+      doc.save(`opiniones-MLCORP-${new Date().toISOString().slice(0, 10)}.pdf`);
+    }
+
+    // ============ ENCUESTAS PÚBLICAS ============
+    function addSubareaGerente(data = {}) {
+      const box = document.getElementById('gerenteSubareas');
+      if (!box) return;
+      const div = document.createElement('div');
+      div.className = 'surface rounded-xl p-3 space-y-2 subarea-item';
+      div.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold uppercase text-aqua">Subárea</span>
+          <button type="button" onclick="this.closest('.subarea-item').remove()" class="text-rose-400 text-[11px]">✕ Quitar</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input placeholder="Nombre (ej. Archivo)" class="sub-name w-full px-3 py-2 rounded-lg subtle border border-line text-xs text-main" value="${data.name || ''}" />
+          <input placeholder="Descripción breve" class="sub-desc w-full px-3 py-2 rounded-lg subtle border border-line text-xs text-main" value="${data.desc || ''}" />
+        </div>
+        <textarea placeholder="Procesos (uno por línea)" class="sub-procs w-full px-3 py-2 rounded-lg subtle border border-line text-xs text-main font-mono" rows="3">${(data.processes || []).join('\n')}</textarea>
+      `;
+      box.appendChild(div);
+    }
+
+    function collectGerente() {
+      const f = document.getElementById('fg');
+      const fd = new FormData(f);
+      const subareas = Array.from(document.querySelectorAll('#gerenteSubareas .subarea-item')).map(div => ({
+        name: div.querySelector('.sub-name').value.trim(),
+        desc: div.querySelector('.sub-desc').value.trim(),
+        processes: div.querySelector('.sub-procs').value.split('\n').map(s => s.trim()).filter(Boolean)
+      })).filter(s => s.name);
+      return {
+        gerente: fd.get('gerente'), puesto: fd.get('puesto'), sucursal: fd.get('sucursal'),
+        area: fd.get('area'), obs: fd.get('obs'), subareas, timestamp: new Date().toISOString()
+      };
+    }
+
+    function descargarJSONGerente() {
+      const data = collectGerente();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `mapa_${(data.area || 'area').replace(/\s+/g,'_')}.json`;
+      a.click();
+    }
+
+    function collectProceso() {
+      const fd = new FormData(document.getElementById('fp'));
+      const steps = (fd.get('steps') || '').split('\n').filter(l => l.trim()).map((line, i) => {
+        const [t, d] = line.split('|').map(x => (x || '').trim());
+        return { n: String(i + 1), t, d: d || '' };
+      });
+      const quiz = (fd.get('quiz') || '').split('\n').filter(l => l.trim()).map(line => {
+        const [q, o1, o2, c] = line.split('|').map(x => (x || '').trim());
+        return { q, options: [o1, o2], correct: parseInt(c) || 0 };
+      });
+      const decQ = (fd.get('decQ') || '').trim();
+      const decision = decQ ? { q: decQ, yes: fd.get('decYes'), no: fd.get('decNo') } : null;
+      const code = (fd.get('area') + '-' + fd.get('subarea') + '-' + fd.get('title'))
+        .toUpperCase().replace(/[^A-Z0-9]+/g, '-').slice(0, 40);
+      return {
+        code, area: fd.get('area'), subarea: fd.get('subarea'), title: fd.get('title'),
+        subtitle: fd.get('subtitle'), start: fd.get('start'), owner: fd.get('owner'),
+        end: fd.get('end'), steps, decision, doRule: fd.get('doRule'),
+        dontRule: fd.get('dontRule'), quiz, timestamp: new Date().toISOString()
+      };
+    }
+
+    function descargarJSONProceso() {
+      const data = collectProceso();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${data.code}.json`;
+      a.click();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (document.getElementById('gerenteSubareas') && !document.querySelector('#gerenteSubareas .subarea-item')) {
+        addSubareaGerente();
+      }
+      const fg = document.getElementById('fg');
+      if (fg) fg.addEventListener('submit', e => {
+        e.preventDefault();
+        const data = collectGerente();
+        const all = JSON.parse(localStorage.getItem('mlcorp_map') || '[]');
+        all.push(data);
+        localStorage.setItem('mlcorp_map', JSON.stringify(all, null, 2));
+        const msg = document.getElementById('fgMsg');
+        msg.textContent = '✓ Encuesta guardada.';
+        setTimeout(() => msg.textContent = '', 2500);
+      });
+      const fp = document.getElementById('fp');
+      if (fp) fp.addEventListener('submit', e => {
+        e.preventDefault();
+        const data = collectProceso();
+        const all = JSON.parse(localStorage.getItem('mlcorp_procesos') || '[]');
+        all.push(data);
+        localStorage.setItem('mlcorp_procesos', JSON.stringify(all, null, 2));
+        const msg = document.getElementById('fpMsg');
+        msg.textContent = '✓ Proceso guardado.';
+        setTimeout(() => msg.textContent = '', 2500);
+      });
+    });
+
+    loadAll();
+  </script>
+</body>
+</html>

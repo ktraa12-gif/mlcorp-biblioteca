@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ML CORP. — Encuesta para Operaciones</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; background: #0A0C0E; color: #F4F6F8; }
+  </style>
+</head>
+<body class="min-h-screen p-6">
+  <div class="max-w-3xl mx-auto space-y-6">
+    <div>
+      <span class="text-xs font-bold uppercase tracking-widest text-[#00E5D1]">ML CORP.</span>
+      <h1 class="text-2xl font-bold">Encuesta para Operaciones — Levantamiento de Proceso</h1>
+      <p class="text-sm text-slate-400 mt-1">Completa este formulario por cada proceso que ejecutas. Tiempo estimado: 5 a 8 minutos.</p>
+    </div>
+
+    <form id="fp" class="space-y-5">
+      <div class="bg-[#111418] border border-[#22272E] rounded-2xl p-5 space-y-3">
+        <h2 class="text-sm font-bold text-[#00E5D1]">1. Datos del proceso</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="text-[11px] font-bold uppercase text-slate-400">Área</label>
+            <input name="area" required placeholder="Ej. gth" class="w-full mt-1 px-3 py-2 rounded-xl bg-[#171B20] border border-[#22272E] text-sm" /></div>
+          <div><label class="text-[11px] font-bold uppercase text-slate-400">Subárea</label>
+            <input name="subarea" required placeholder="Ej. archivo" class="w-full mt-1 px-3 py-2 rounded-xl bg-[#171B20] border border-[#22272E] text-sm" /></div>
+          <div class="sm:col-span-2"><label class="text-[11px] font-bold uppercase text-slate-400">Título del proceso</label>
+            <input name="title" required class="w-full mt-1 px-3 py-2 rounded-xl bg-[#171B20] border border-[#22272E] text-sm" /></div>
+          <div class="sm:col-span-2"><label class="text-[11px] font-bold uppercase text-slate-400">Subtítulo / propósito</label>
+            <textarea name="subtitle" rows="2" class="w-full mt-1 px-3 py-2 rounded-xl bg-[#171B20] border border-[#22272E] text-sm"></textarea></div>
+          <div><label class="text-[11px] font-bold uppercase text-slate-400">Responsable</label>
+            <input name="owner" required class="w-full mt-1 px-3 py-2 rounded-xl bg-[#171B20] border border-[#22272E] text-sm" /></div>
+          <div><label class="text-[11px] font-bold uppercase text-slate-400">Disparador (inicio)</label>
+            <input name="start" class="w-full mt-1 px-3 py-2 rounded-xl bg-[#171B20] border border-[#22272E] text-sm" /></div>
+          <div class="sm:col-span-2"><label class="text-[11px] font-bold uppercase text-slate-400">Resultado final (cierre)</label>
+            <input name="end" class="w-full mt-1 px-3 py-2 rounded-xl bg-[#171B20] border border-[#22272E] text-sm" /></div>
+        </div>
+      </div>
+
+      <div class="bg-[#111418] border border-[#22272E] rounded-2xl p-5 space-y-3">
+        <h2 class="text-sm font-bold text-[#00E5D1]">2. Pasos del proceso</h2>
+        <p class="text-xs text-slate-400">Un paso por línea: <code class="text-[#00E5D1]">Título | Descripción</code></p>
+        <textarea name="steps" rows="6" required placeholder="Recibir documentación | Recepción de papeles..." class="w-full px-3 py-2 rounded-xl bg-[#171B20] border border-[#22272E] text-sm font-mono"></textarea>
+      </div>
+
+      <div class="bg-[#111418] border border-[#22272E] rounded-2xl p-5 space-y-3">
+        <h2 class="text-sm font-bold text-[#00E5D1]">3. Decisión (si aplica)</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="sm:col-span-2"><label class="text-[11px] font-bold uppercase text-slate-400">Pregunta de decisión</label>
+            <input name="decQ" class="w-full mt-1 px-3 py-2 rounded-xl bg-[#171B20] border border-[#22272E] text-sm" /></div>
+          <div><label class="text-[11px] font-bold uppercase text-slate-400">SÍ →</label>
+            <input name="decYes" class="w-full mt-1 px-3 py-2 rounded-xl bg-[#171B20] border border-[#22272E] text-sm" /></div>
+          <div><label class="text-[11px] font-bold uppercase text-slate-400">NO →</label>
+            <input name="decNo" class="w-full mt-1 px-3 py-2 rounded-xl bg-[#171B20] border border-[#22272E] text-sm" /></div>
+        </div>
+      </div>
+
+      <div class="bg-[#111418] border border-[#22272E] rounded-2xl p-5 space-y-3">
+        <h2 class="text-sm font-bold text-[#00E5D1]">4. Reglas clave</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="text-[11px] font-bold uppercase text-slate-400">✓ Regla clave</label>
+            <textarea name="doRule" rows="2" class="w-full mt-1 px-3 py-2 rounded-xl bg-[#171B20] border border-[#22272E] text-sm"></textarea></div>
+          <div><label class="text-[11px] font-bold uppercase text-slate-400">✕ Evitar</label>
+            <textarea name="dontRule" rows="2" class="w-full mt-1 px-3 py-2 rounded-xl bg-[#171B20] border border-[#22272E] text-sm"></textarea></div>
+        </div>
+      </div>
+
+      <div class="bg-[#111418] border border-[#22272E] rounded-2xl p-5 space-y-3">
+        <h2 class="text-sm font-bold text-[#00E5D1]">5. Quiz de verificación (opcional)</h2>
+        <p class="text-xs text-slate-400">Un quiz por línea: <code class="text-[#00E5D1]">Pregunta | Opción1 | Opción2 | 0 o 1</code></p>
+        <textarea name="quiz" rows="3" class="w-full px-3 py-2 rounded-xl bg-[#171B20] border border-[#22272E] text-sm font-mono"></textarea>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#00E5D1] text-black font-bold text-sm">📤 Enviar proceso</button>
+        <button type="button" onclick="downloadJSON()" class="px-5 py-2.5 rounded-xl bg-[#22272E] text-sm font-bold">📥 Descargar JSON</button>
+        <span id="msg" class="text-xs self-center text-[#00E5D1] font-semibold"></span>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    function collect() {
+      const fd = new FormData(document.getElementById('fp'));
+      const steps = (fd.get('steps') || '').split('\n').filter(l => l.trim()).map((line, i) => {
+        const [t, d] = line.split('|').map(x => (x || '').trim());
+        return { n: String(i + 1), t, d: d || '' };
+      });
+      const quiz = (fd.get('quiz') || '').split('\n').filter(l => l.trim()).map(line => {
+        const [q, o1, o2, c] = line.split('|').map(x => (x || '').trim());
+        return { q, options: [o1, o2], correct: parseInt(c) || 0 };
+      });
+      const decQ = (fd.get('decQ') || '').trim();
+      const decision = decQ ? { q: decQ, yes: fd.get('decYes'), no: fd.get('decNo') } : null;
+      const code = (fd.get('area') + '-' + fd.get('subarea') + '-' + fd.get('title'))
+        .toUpperCase().replace(/[^A-Z0-9]+/g, '-').slice(0, 40);
+      return {
+        code, area: fd.get('area'), subarea: fd.get('subarea'), title: fd.get('title'),
+        subtitle: fd.get('subtitle'), start: fd.get('start'), owner: fd.get('owner'),
+        end: fd.get('end'), steps, decision, doRule: fd.get('doRule'),
+        dontRule: fd.get('dontRule'), quiz, timestamp: new Date().toISOString()
+      };
+    }
+
+    document.getElementById('fp').addEventListener('submit', e => {
+      e.preventDefault();
+      const data = collect();
+      const all = JSON.parse(localStorage.getItem('mlcorp_procesos') || '[]');
+      all.push(data);
+      localStorage.setItem('mlcorp_procesos', JSON.stringify(all, null, 2));
+      document.getElementById('msg').textContent = '✓ Proceso enviado. ¡Gracias!';
+      setTimeout(() => document.getElementById('msg').textContent = '', 3000);
+    });
+
+    function downloadJSON() {
+      const data = collect();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${data.code}.json`;
+      a.click();
+    }
+  </script>
+</body>
+</html>
