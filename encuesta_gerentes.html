@@ -11,6 +11,7 @@
 </head>
 <body class="min-h-screen p-6">
   <div class="max-w-3xl mx-auto space-y-6">
+
     <div>
       <span class="text-xs font-bold uppercase tracking-widest text-[#00E5D1]">ML CORP.</span>
       <h1 class="text-2xl font-bold">Encuesta para Gerentes — Mapa de Áreas</h1>
@@ -20,43 +21,65 @@
     </div>
 
     <form id="fg" class="space-y-5">
+
       <div class="bg-[#111418] border border-[#22272E] rounded-2xl p-5 space-y-3">
         <h2 class="text-sm font-bold text-[#00E5D1]">1. Sus datos</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div><label class="text-[11px] font-bold uppercase text-slate-400">Nombre completo</label>
-            <input name="gerente" required class="w-full mt-1 px-3 py-2 rounded-xl bg-[#171B20] border border-[#22272E] text-sm" /></div>
-          <div><label class="text-[11px] font-bold uppercase text-slate-400">Puesto</label>
-            <input name="puesto" required class="w-full mt-1 px-3 py-2 rounded-xl bg-[#171B20] border border-[#22272E] text-sm" /></div>
-          <div><label class="text-[11px] font-bold uppercase text-slate-400">Sucursal</label>
-            <input name="sucursal" required class="w-full mt-1 px-3 py-2 rounded-xl bg-[#171B20] border border-[#22272E] text-sm" /></div>
-          <div><label class="text-[11px] font-bold uppercase text-slate-400">Área que lidera</label>
-            <input name="area" required placeholder="Ej. Gestión del Talento Humano" class="w-full mt-1 px-3 py-2 rounded-xl bg-[#171B20] border border-[#22272E] text-sm" /></div>
+          <div>
+            <label class="text-[11px] font-bold uppercase text-slate-400">Nombre completo</label>
+            <input name="gerente" required class="w-full mt-1 px-3 py-2 rounded-xl bg-[#171B20] border border-[#22272E] text-sm" />
+          </div>
+          <div>
+            <label class="text-[11px] font-bold uppercase text-slate-400">Puesto</label>
+            <input name="puesto" required class="w-full mt-1 px-3 py-2 rounded-xl bg-[#171B20] border border-[#22272E] text-sm" />
+          </div>
+          <div>
+            <label class="text-[11px] font-bold uppercase text-slate-400">Sucursal</label>
+            <input name="sucursal" required class="w-full mt-1 px-3 py-2 rounded-xl bg-[#171B20] border border-[#22272E] text-sm" />
+          </div>
+          <div>
+            <label class="text-[11px] font-bold uppercase text-slate-400">Área que lidera</label>
+            <input name="area" required placeholder="Ej. Gestión del Talento Humano"
+              class="w-full mt-1 px-3 py-2 rounded-xl bg-[#171B20] border border-[#22272E] text-sm" />
+          </div>
         </div>
       </div>
 
       <div class="bg-[#111418] border border-[#22272E] rounded-2xl p-5 space-y-4">
         <div class="flex items-center justify-between">
           <h2 class="text-sm font-bold text-[#00E5D1]">2. Subáreas y sus procesos</h2>
-          <button type="button" onclick="addSubarea()" class="px-3 py-1.5 rounded-lg bg-[#00E5D1] text-black text-xs font-bold">➕ Agregar subárea</button>
+          <button type="button" onclick="addSubarea()"
+            class="px-3 py-1.5 rounded-lg bg-[#00E5D1] text-black text-xs font-bold">➕ Agregar subárea</button>
         </div>
-        <p class="text-xs text-slate-400">Agregue cada subárea y dentro de ella los procesos concretos (uno por línea).</p>
+        <p class="text-xs text-slate-400">
+          Agregue cada subárea y dentro de ella los procesos concretos (uno por línea).
+        </p>
         <div id="subareas" class="space-y-3"></div>
       </div>
 
       <div class="bg-[#111418] border border-[#22272E] rounded-2xl p-5 space-y-3">
         <h2 class="text-sm font-bold text-[#00E5D1]">3. Observaciones (opcional)</h2>
-        <textarea name="obs" rows="2" class="w-full px-3 py-2 rounded-xl bg-[#171B20] border border-[#22272E] text-sm"></textarea>
+        <textarea name="obs" rows="2"
+          class="w-full px-3 py-2 rounded-xl bg-[#171B20] border border-[#22272E] text-sm"></textarea>
       </div>
 
-      <div class="flex flex-wrap gap-2">
-        <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#00E5D1] text-black font-bold text-sm">📤 Enviar encuesta</button>
-        <button type="button" onclick="downloadJSON()" class="px-5 py-2.5 rounded-xl bg-[#22272E] text-sm font-bold">📥 Descargar JSON</button>
+      <div class="flex flex-wrap gap-2 items-center">
+        <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#00E5D1] text-black font-bold text-sm">
+          📤 Enviar encuesta
+        </button>
+        <button type="button" onclick="downloadJSON()"
+          class="px-5 py-2.5 rounded-xl bg-[#22272E] text-sm font-bold">
+          📥 Descargar JSON
+        </button>
         <span id="msg" class="text-xs self-center text-[#00E5D1] font-semibold"></span>
       </div>
     </form>
   </div>
 
   <script>
+    // URL de tu Google Apps Script (ya configurada)
+    const WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbxi_KL5Xule4ynRwJ0YOplZuy9wdNc6X3I26DxHZZCdM_R4bWZE_pJpzDOgcSyYfzIo/exec';
+
     function addSubarea(data = {}) {
       const box = document.getElementById('subareas');
       const div = document.createElement('div');
@@ -67,10 +90,13 @@
           <button type="button" onclick="this.closest('.subarea-item').remove()" class="text-rose-400 text-xs">✕ Quitar</button>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <input placeholder="Nombre de la subárea (ej. Archivo)" class="sub-name w-full px-3 py-2 rounded-lg bg-[#0A0C0E] border border-[#22272E] text-sm" value="${data.name || ''}" />
-          <input placeholder="Descripción breve" class="sub-desc w-full px-3 py-2 rounded-lg bg-[#0A0C0E] border border-[#22272E] text-sm" value="${data.desc || ''}" />
+          <input placeholder="Nombre de la subárea (ej. Archivo)"
+            class="sub-name w-full px-3 py-2 rounded-lg bg-[#0A0C0E] border border-[#22272E] text-sm" value="${data.name || ''}" />
+          <input placeholder="Descripción breve"
+            class="sub-desc w-full px-3 py-2 rounded-lg bg-[#0A0C0E] border border-[#22272E] text-sm" value="${data.desc || ''}" />
         </div>
-        <textarea placeholder="Procesos (uno por línea)" class="sub-procs w-full px-3 py-2 rounded-lg bg-[#0A0C0E] border border-[#22272E] text-sm" rows="4">${(data.processes || []).join('\n')}</textarea>
+        <textarea placeholder="Procesos (uno por línea)"
+          class="sub-procs w-full px-3 py-2 rounded-lg bg-[#0A0C0E] border border-[#22272E] text-sm" rows="4">${(data.processes || []).join('\n')}</textarea>
       `;
       box.appendChild(div);
     }
@@ -83,24 +109,44 @@
         processes: div.querySelector('.sub-procs').value.split('\n').map(s => s.trim()).filter(Boolean)
       })).filter(s => s.name);
       return {
-        gerente: fd.get('gerente'), puesto: fd.get('puesto'),
-        sucursal: fd.get('sucursal'), area: fd.get('area'),
-        obs: fd.get('obs'), subareas, timestamp: new Date().toISOString()
+        gerente: fd.get('gerente'),
+        puesto: fd.get('puesto'),
+        sucursal: fd.get('sucursal'),
+        area: fd.get('area'),
+        obs: fd.get('obs'),
+        subareas,
+        timestamp: new Date().toISOString()
       };
     }
 
-    document.getElementById('fg').addEventListener('submit', e => {
+    document.getElementById('fg').addEventListener('submit', async e => {
       e.preventDefault();
       const data = collect();
-      const all = JSON.parse(localStorage.getItem('mlcorp_map') || '[]');
-      all.push(data);
-      localStorage.setItem('mlcorp_map', JSON.stringify(all, null, 2));
-      document.getElementById('msg').textContent = '✓ Encuesta enviada. ¡Gracias!';
-      setTimeout(() => document.getElementById('msg').textContent = '', 3000);
+      data.tipo = 'mapa';
+
+      const msg = document.getElementById('msg');
+      msg.textContent = '⏳ Enviando...';
+
+      try {
+        await fetch(WEBAPP_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify(data)
+        });
+        msg.textContent = '✓ Encuesta enviada. ¡Gracias!';
+        e.target.reset();
+        document.getElementById('subareas').innerHTML = '';
+        addSubarea();
+        setTimeout(() => msg.textContent = '', 4000);
+      } catch (err) {
+        msg.textContent = '⚠️ Error: ' + err.message;
+      }
     });
 
     function downloadJSON() {
       const data = collect();
+      data.tipo = 'mapa';
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
